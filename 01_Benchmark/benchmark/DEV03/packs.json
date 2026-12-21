@@ -1,0 +1,30 @@
+{
+  "F": [
+    "FS_Combas",
+    "FS_Comins",
+    "FS_Comscfd",
+    "上市公司基本信息"
+  ],
+  "R": [
+    "FI_T5"
+  ],
+  "T": [
+    "FS_Combas",
+    "FS_Comins",
+    "FI_T1",
+    "FI_T5"
+  ],
+  "M": [
+    "FS_Combas",
+    "FS_Comins",
+    "TRD_Mnth"
+  ],
+  "X": [
+    "FS_Combas",
+    "FS_Comscfd",
+    "上市公司基本信息"
+  ],
+  "D": [
+    "TRD_Mnth"
+  ]
+}

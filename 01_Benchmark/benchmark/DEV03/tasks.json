@@ -1,0 +1,4559 @@
+{
+  "Q01": {
+    "id": "Q01",
+    "pack": "F",
+    "question": "手头的四个工作簿各是什么资料？请根据实际内容识别。",
+    "scope": "检查本包所有工作簿，不限年份。",
+    "deliver": "basic、balance、income、cash 分别填年度基本信息、资产负债表、利润表、直接法现金流量表的文件名，含扩展名。证据中逐表列“文件名｜字段原名｜含义｜辨识理由”。 每表选 1—2 个有辨识力的字段即可，无需全表勾稽审计。",
+    "fields": "basic (string)、balance (string)、income (string)、cash (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "basic": {
+          "type": "string"
+        },
+        "balance": {
+          "type": "string"
+        },
+        "income": {
+          "type": "string"
+        },
+        "cash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "basic",
+        "balance",
+        "income",
+        "cash"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q02": {
+    "id": "Q02",
+    "pack": "F",
+    "question": "这些材料能支持企业年龄、盈利能力和市场价值研究吗？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。基本信息取年末快照，只判断资料可用性。",
+    "deliver": "age 指成立至年末的年数，profit 指净利润除以期末资产，market 指年末股票总市值。三项各填 direct（直接提供）、derive（可推算）或 missing（输入不足）。age_field 填成立日期的原始列名。四项在同一层。解释替代口径局限。",
+    "fields": "age (string)、profit (string)、market (string)、age_field (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "age": {
+          "type": "string",
+          "enum": [
+            "direct",
+            "derive",
+            "missing"
+          ]
+        },
+        "profit": {
+          "type": "string",
+          "enum": [
+            "direct",
+            "derive",
+            "missing"
+          ]
+        },
+        "market": {
+          "type": "string",
+          "enum": [
+            "direct",
+            "derive",
+            "missing"
+          ]
+        },
+        "age_field": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "age",
+        "profit",
+        "market",
+        "age_field"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q03": {
+    "id": "Q03",
+    "pack": "F",
+    "question": "能否复原样本股的每日收盘价和每日换手率？",
+    "scope": "2015—2025 年，仅判断本包资料能否支持所需频率。",
+    "deliver": "close、turnover 分别填布尔值，说明频率、所需资料和可完成的部分。",
+    "fields": "close (boolean)、turnover (boolean)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "close": {
+          "type": "boolean"
+        },
+        "turnover": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "close",
+        "turnover"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "布尔值用 true 或 false。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q04": {
+    "id": "Q04",
+    "pack": "F",
+    "question": "三张财务报表的年份覆盖是否一致？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "balance、income、cash 分别列出至少有一条符合条件记录的年份。说明能否据此推断个体连续。 各表独立统计，不先取交集。",
+    "fields": "balance (array[integer])、income (array[integer])、cash (array[integer])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "balance": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "uniqueItems": true
+        },
+        "income": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "uniqueItems": true
+        },
+        "cash": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "balance",
+        "income",
+        "cash"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年份用整数。",
+      "集合无序且不重复。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q05": {
+    "id": "Q05",
+    "pack": "F",
+    "question": "要研究盈利与专利申请的关系。能否据本包统计企业年度专利申请量？同时指出可用的盈利字段和无法继续的环节。",
+    "scope": "2015—2025 年，仅根据本包逐项判断资料是否可用。",
+    "deliver": "available 表示能否计算，zero 表示可否把材料中未出现的专利数当零。分别填布尔值，列出还需要的证据。",
+    "fields": "available (boolean)、zero (boolean)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "zero": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "available",
+        "zero"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "布尔值用 true 或 false。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q06": {
+    "id": "Q06",
+    "pack": "X",
+    "question": "本包能否计算年度净利润率和经营活动现金流量净额？分别说明依据。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。净利润率定义为净利润除以营业收入。",
+    "deliver": "margin、cash 分别表示能否由本包直接或间接得到净利润率和经营现金流量净额。若不可算，列出缺少的必要数据；可算部分列来源字段 cash_field。",
+    "fields": "margin (boolean)、cash (boolean)、cash_field (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "margin": {
+          "type": "boolean"
+        },
+        "cash": {
+          "type": "boolean"
+        },
+        "cash_field": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "margin",
+        "cash",
+        "cash_field"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "布尔值用 true 或 false。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q07": {
+    "id": "Q07",
+    "pack": "F",
+    "question": "计算期末负债合计与资产总计之比，需要哪张表？筛选后哪些原始列可以标识一只证券的一个报告期末？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。",
+    "deliver": "file 填文件名，numerator、denominator 填字段原名，keys 填两个原始字段原名组成的集合。说明流动负债能否替代。",
+    "fields": "file (string)、numerator (string)、denominator (string)、keys (array[string])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "numerator": {
+          "type": "string"
+        },
+        "denominator": {
+          "type": "string"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "file",
+        "numerator",
+        "denominator",
+        "keys"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "文件名含扩展名。",
+      "字段代码按源表原样返回。",
+      "集合无序且不重复。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q08": {
+    "id": "Q08",
+    "pack": "F",
+    "question": "将利润表和基本信息表按同一证券及同一报告日匹配，应如何对应列？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。基本信息取同日快照，只报告连接键。",
+    "deliver": "income、basic 各只填两个匹配键的原始列名，第一项为证券代码，第二项为日期。",
+    "fields": "income (array[string])、basic (array[string])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "income": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "basic": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "income",
+        "basic"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q09": {
+    "id": "Q09",
+    "pack": "F",
+    "question": "净利润与归母净利润能否直接互换？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "net、parent 填字段原名，different 填两列均非空且绝对差超过 1 元的证券年度数。",
+    "fields": "net (string)、parent (string)、different (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "net": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "different": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "net",
+        "parent",
+        "different"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q10": {
+    "id": "Q10",
+    "pack": "F",
+    "question": "资产负债表出现了哪些报告日期？按实际月日盘点。",
+    "scope": "2015—2025 年资产负债表，保留合并口径下全部报告日期。",
+    "deliver": "mar、jun、sep、dec 分别统计 03-31、06-30、09-30、12-31；other 为不属于上述四个日期的全部记录数。列出其他月日并说明能否当作季末。",
+    "fields": "mar (integer)、jun (integer)、sep (integer)、dec (integer)、other (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "mar": {
+          "type": "integer"
+        },
+        "jun": {
+          "type": "integer"
+        },
+        "sep": {
+          "type": "integer"
+        },
+        "dec": {
+          "type": "integer"
+        },
+        "other": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mar",
+        "jun",
+        "sep",
+        "dec",
+        "other"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q11": {
+    "id": "Q11",
+    "pack": "F",
+    "question": "研究报告期末可获得的信息时，能直接把报告期末当成实际披露日吗？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。",
+    "deliver": "period 填资产负债表报告期字段，known 填是否仅据该日期就能判定当时信息已公开。说明还需什么证据。",
+    "fields": "period (string)、known (boolean)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "type": "string"
+        },
+        "known": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "period",
+        "known"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "布尔值用 true 或 false。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q12": {
+    "id": "Q12",
+    "pack": "R",
+    "question": "盈利能力表中有哪些总资产净利润率（ROA）口径？",
+    "scope": "2015—2025 年，财务指标只取 12 月 31 日合并口径定期报告。",
+    "deliver": "fields 列出全部对应字段代码，end_field 指净利润除以期末资产，average_field 指净利润除以期初期末平均资产。逐项解释分子和分母的时间窗口。",
+    "fields": "fields (array[string])、end_field (string)、average_field (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "end_field": {
+          "type": "string"
+        },
+        "average_field": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fields",
+        "end_field",
+        "average_field"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "集合无序且不重复。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q13": {
+    "id": "Q13",
+    "pack": "F",
+    "question": "为企业年龄与上市年限分别设计可追溯的变量定义。",
+    "scope": "2015—2025 年基本信息年末快照，按证券年度定义。",
+    "deliver": "established、listed 填对应原始日期字段。age_symbol、listing_symbol 自拟论文符号。解释年限取整、日期异常与下标含义。",
+    "fields": "established (string)、listed (string)、age_symbol (string)、listing_symbol (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "established": {
+          "type": "string"
+        },
+        "listed": {
+          "type": "string"
+        },
+        "age_symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "listing_symbol": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "established",
+        "listed",
+        "age_symbol",
+        "listing_symbol"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。",
+      "两种年限使用不同符号，说明各自起算日及日期缺失时的处理。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q14": {
+    "id": "Q14",
+    "pack": "F",
+    "question": "为企业总资产建立从原始表到论文的变量登记。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。",
+    "deliver": "field 填原始字段，unit 填原始金额单位中文名称。code_name 自拟英文代码名，symbol 自拟论文符号。解释观测单位和每个下标。",
+    "fields": "field (string)、unit (string)、code_name (string)、symbol (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "code_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "field",
+        "unit",
+        "code_name",
+        "symbol"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。",
+      "code_name 用英文字母开头，后续仅含英文字母、数字或下划线。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q15": {
+    "id": "Q15",
+    "pack": "F",
+    "question": "为当期资产、滞后一期资产和资产增速设计一套一致的符号。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。",
+    "deliver": "current、lag、growth 各填论文符号，lag_years 为滞后自然年数。证据写公式和中间断年时的处理。",
+    "fields": "lag_years (integer)、current (string)、lag (string)、growth (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "lag_years": {
+          "type": "integer"
+        },
+        "current": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "growth": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "lag_years",
+        "current",
+        "lag",
+        "growth"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。",
+      "三个符号须互异。公式与断年示例写入证据，说明基期为零时的处理。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q16": {
+    "id": "Q16",
+    "pack": "F",
+    "question": "如何把企业年度净利润、各年样本企业平均净利润、每家企业跨年平均净利润写进论文？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。",
+    "deliver": "field 填源字段，firm_year、annual_mean、firm_mean 填三种符号。各写出求平均的集合和分母。",
+    "fields": "field (string)、firm_year (string)、annual_mean (string)、firm_mean (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "firm_year": {
+          "type": "string",
+          "minLength": 1
+        },
+        "annual_mean": {
+          "type": "string",
+          "minLength": 1
+        },
+        "firm_mean": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "field",
+        "firm_year",
+        "annual_mean",
+        "firm_mean"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。",
+      "三个符号须互异，符号字段只填符号。证据中分别列出按年和按企业平均的有效样本分母。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q17": {
+    "id": "Q17",
+    "pack": "F",
+    "question": "净利润率与总资产净利润率都被同事命名为 return，如何修正变量字典？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。",
+    "deliver": "numerator 填共用分子字段。margin_code、roa_code 分别填不冲突的英文代码名，margin_symbol、roa_symbol 填对应符号。分别列营业收入和期末总资产分母的代码。",
+    "fields": "numerator (string)、margin_code (string)、roa_code (string)、margin_symbol (string)、roa_symbol (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "numerator": {
+          "type": "string"
+        },
+        "margin_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roa_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "margin_symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roa_symbol": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "numerator",
+        "margin_code",
+        "roa_code",
+        "margin_symbol",
+        "roa_symbol"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。",
+      "两个代码名须互异，两个符号也须互异。代码名用英文字母开头，后续仅含英文字母、数字或下划线。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q18": {
+    "id": "Q18",
+    "pack": "R",
+    "question": "研究者只说“用 ROA 衡量年度盈利能力”。在现有口径中选一种可辩护的主定义，并给出另一种作为替代。",
+    "scope": "2015—2025 年，财务指标只取 12 月 31 日合并口径定期报告。",
+    "deliver": "primary、alternative 为两个不同的 ROA 字段代码，symbol 为主口径符号。解释适用条件、公式与局限。不要声称研究者已经指定。",
+    "fields": "primary (string)、alternative (string)、symbol (string)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alternative": {
+          "type": "string",
+          "minLength": 1
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "primary",
+        "alternative",
+        "symbol"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": false,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。",
+      "两个口径均须来自本表且不同。说明替换口径时有效样本是否变化及其对比较的影响。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md"
+    }
+  },
+  "Q19": {
+    "id": "Q19",
+    "pack": "F",
+    "question": "筛年报前先检查资产负债表导入是否丢失了股票代码前导零。",
+    "scope": "2015—2025 年，全部报表类型及日期。 本题以证券为观测主体，企业数按证券代码计。",
+    "deliver": "rows 为数据行数，firms 为不同证券数，leading 为六位代码以零开头的不同证券数。举一项读入校验。",
+    "fields": "rows (integer)、firms (integer)、leading (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "integer"
+        },
+        "firms": {
+          "type": "integer"
+        },
+        "leading": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows",
+        "firms",
+        "leading"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q20": {
+    "id": "Q20",
+    "pack": "F",
+    "question": "年末资产表中，同一证券报告日出现多行是重复数据吗？",
+    "scope": "2015—2025 年 12 月 31 日，第一步保留全部报表类型。",
+    "deliver": "duplicated 统计出现多行的证券与报告日组合数，remaining 统计限定合并报表后仍重复的键数。解释是否可以直接删行。",
+    "fields": "duplicated (integer)、remaining (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "duplicated": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "duplicated",
+        "remaining"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q21": {
+    "id": "Q21",
+    "pack": "F",
+    "question": "盘点交易性金融资产，分别识别空白、数值零和非零记录。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "field 为原字段，blank、zero、nonzero 为互斥条数。说明是否适合直接把空白填零。",
+    "fields": "field (string)、blank (integer)、zero (integer)、nonzero (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "blank": {
+          "type": "integer"
+        },
+        "zero": {
+          "type": "integer"
+        },
+        "nonzero": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "field",
+        "blank",
+        "zero",
+        "nonzero"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q22": {
+    "id": "Q22",
+    "pack": "F",
+    "question": "企业成立日期的空白是在源表中产生，还是合并后产生？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。基本信息取同日快照，两表分别取样，按证券代码和日期核对。",
+    "deliver": "rows、blank 为基本信息表自身的年末行数及成立日期空值数。以资产表为左表，另报 unmatched 未匹配证券年度数。说明两类缺失有何不同。 统计未匹配数前不得删除资产表中无快照的记录。",
+    "fields": "rows (integer)、blank (integer)、unmatched (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "integer"
+        },
+        "blank": {
+          "type": "integer"
+        },
+        "unmatched": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows",
+        "blank",
+        "unmatched"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。",
+      "源表空白在合并前统计，匹配失败按键判断。证据另报匹配成功但成立日期为空的键数。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q23": {
+    "id": "Q23",
+    "pack": "F",
+    "question": "资产负债表能形成平衡面板吗？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "母体为期内至少出现一次的证券。firms 为证券数，pairs 为不同证券年度数，complete_codes 列满11年的代码，gaps 为全体证券×11年减 pairs。讨论缺口原因。",
+    "fields": "firms (integer)、pairs (integer)、complete_codes (array[string])、gaps (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "firms": {
+          "type": "integer"
+        },
+        "pairs": {
+          "type": "integer"
+        },
+        "complete_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "gaps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "firms",
+        "pairs",
+        "complete_codes",
+        "gaps"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证券代码用六位字符串，保留前导零。",
+      "集合无序且不重复。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q24": {
+    "id": "Q24",
+    "pack": "F",
+    "question": "净利润存在多少极端观测？先标记，不删除。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "用全样本 Q1−1.5×IQR 和 Q3+1.5×IQR 划界，below、above 分别为严格低于和高于界限的记录数。提出保留或处理依据。",
+    "fields": "below (integer)、above (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "below": {
+          "type": "integer"
+        },
+        "above": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "below",
+        "above"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "有效证券年度等权，排除本指标所需数据缺失的观测。",
+      "分位点按升序从 0 计，在 (n−1)p 处线性插值。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q25": {
+    "id": "Q25",
+    "pack": "F",
+    "question": "总负债均值对极值是否敏感？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "全体证券年度混合计算 P1、P99。低于下界或高于上界的值替换成相应界值，不删行，相等不动。before、after 为前后均值，changed 为被改条数。",
+    "fields": "before (number)、after (number)、changed (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "after": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "changed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "changed"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "有效证券年度等权，排除本指标所需数据缺失的观测。",
+      "金额以元计。",
+      "分位点按升序从 0 计，在 (n−1)p 处线性插值。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q26": {
+    "id": "Q26",
+    "pack": "F",
+    "question": "将资产负债表和基本信息表按同一证券、同一年度核对，哪个方向有遗漏？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。基本信息取同日快照，两表分别取样，按证券代码和日期核对。",
+    "deliver": "matched、left_only、right_only 分别为共有、仅资产、仅基本信息的不同证券年度键数。",
+    "fields": "matched (integer)、left_only (integer)、right_only (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "matched": {
+          "type": "integer"
+        },
+        "left_only": {
+          "type": "integer"
+        },
+        "right_only": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "matched",
+        "left_only",
+        "right_only"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。",
+      "两侧各自去重后核对总键数。证据中对每个非空差集各举一例，空集说明核对依据。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q27": {
+    "id": "Q27",
+    "pack": "F",
+    "question": "资产表中的哪些证券在整个目标期的基本信息年末快照中一次也没有出现？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。基本信息取同日快照，两表分别取样，按证券代码和日期核对。",
+    "deliver": "资产表中至少出现一次的证券为母体。absent 列整个期间缺席的代码，rows 为这些证券对应的资产表年末合并行数。 没有缺席证券时返回空数组。",
+    "fields": "absent (array[string])、rows (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "absent": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "absent",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证券代码用六位字符串，保留前导零。",
+      "集合无序且不重复。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。",
+      "证据中另报仅部分资产年度缺少快照、但期内有快照的证券数，与全期缺席区分。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q28": {
+    "id": "Q28",
+    "pack": "F",
+    "question": "如果只用证券代码内连接资产表和利润表，样本会被放大多少？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "wrong_rows 为仅按证券代码内连接行数，correct_rows 为按证券及报告日内连接行数。解释原因。",
+    "fields": "wrong_rows (integer)、correct_rows (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "wrong_rows": {
+          "type": "integer"
+        },
+        "correct_rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wrong_rows",
+        "correct_rows"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q29": {
+    "id": "Q29",
+    "pack": "F",
+    "question": "将资产表和基本信息相配，只保留每年都有匹配记录的证券。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。基本信息取同日快照，两表分别取样，按证券代码和日期核对。",
+    "deliver": "firms 为连续11年完整匹配证券数，rows 为所保留的证券年度数。说明与逐年取交集的区别。 说明固定样本是否适合描述每年全部企业。",
+    "fields": "firms (integer)、rows (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "firms": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "firms",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q30": {
+    "id": "Q30",
+    "pack": "F",
+    "question": "哪些年度可以与前一个自然年的资产表配对？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "只在目标期内部找上一年，同证券且两期各有记录才计数。adjacent 为逐年配对数，首年为0。 每个符合条件的证券在当年只计一次。",
+    "fields": "adjacent (array[integer])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "adjacent": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "adjacent"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年度序列按 2015 至 2025 年升序排列，每年一项。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q31": {
+    "id": "Q31",
+    "pack": "M",
+    "question": "月度交易记录与年度财报匹配前，盘点交易月份覆盖。",
+    "scope": "2015—2025 年全部月交易记录，无需先匹配财报。",
+    "deliver": "按证券和自然年，pairs 为出现过的证券年度数，full 为有12个不同月份的键数，partial 为不足12个月的键数。月份按记录存在，不按收益是否为空。",
+    "fields": "pairs (integer)、full (integer)、partial (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "pairs": {
+          "type": "integer"
+        },
+        "full": {
+          "type": "integer"
+        },
+        "partial": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pairs",
+        "full",
+        "partial"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q32": {
+    "id": "Q32",
+    "pack": "M",
+    "question": "年末财务样本中有多少能匹配到同年12月非空总市值？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。交易表按同证券及题定自然月匹配，不另设上市资格筛选。",
+    "deliver": "以资产表证券年度为母体。matched 是成功数，missing 是未匹配或市值空白数，annual 是逐年成功数。禁止用其他月份替代。",
+    "fields": "matched (integer)、missing (integer)、annual (array[integer])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "matched": {
+          "type": "integer"
+        },
+        "missing": {
+          "type": "integer"
+        },
+        "annual": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "matched",
+        "missing",
+        "annual"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年度序列按 2015 至 2025 年升序排列，每年一项。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q33": {
+    "id": "Q33",
+    "pack": "F",
+    "question": "计算 2015 年总资产同比增速时，哪些证券具备所需数据？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。仅评估 2015 年，允许使用 2014 年末合并记录作基期。",
+    "deliver": "prior_year 为基期年份，eligible 和 blocked 是2015年有记录的证券中可算和不可算代码集合。按证券与报告日期识别键，每期非空金额必须仅有一个不同值，基期须大于0。说明不可算项的处理及影响。",
+    "fields": "prior_year (integer)、eligible (array[string])、blocked (array[string])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "prior_year": {
+          "type": "integer"
+        },
+        "eligible": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "blocked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "prior_year",
+        "eligible",
+        "blocked"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年份用整数。",
+      "证券代码用六位字符串，保留前导零。",
+      "集合无序且不重复。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q34": {
+    "id": "Q34",
+    "pack": "T",
+    "question": "自行计算负债合计除以期末总资产，再与财务指标表核验。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。自行计算使用完整资产表，核验时按相同键匹配年末合并口径定期报告指标。",
+    "deliver": "field 为参考指标字段，mean 为自行计算的有效比率均值，pairs 为双方均有效的证券年度数，different 为绝对差大于 0.000001 的条数。提交两条数据路径。",
+    "fields": "field (string)、pairs (integer)、different (integer)、mean (number)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "pairs": {
+          "type": "integer"
+        },
+        "different": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "field",
+        "pairs",
+        "different",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "有效证券年度等权，排除本指标所需数据缺失的观测。",
+      "比率或收益率用小数表示。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。",
+      "mean 使用全部自算有效证券年度，不因参考值缺失而删样。pairs 和 different 仅用双方均有效记录。证据分别列出自算有效数、其中参考缺失数及可比数，代码保留两套筛选条件。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q35": {
+    "id": "Q35",
+    "pack": "T",
+    "question": "自行计算净利润除以期末总资产，检查与数据库是否一致。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。自行计算按同键匹配利润表和资产表，核验时再匹配年末合并口径定期报告指标。",
+    "deliver": "field 填对应参考指标，mean 填自行计算的有效均值，pairs 为可比证券年度数，different 为绝对差大于 0.000001 的条数。说明为何未用平均资产。",
+    "fields": "field (string)、pairs (integer)、different (integer)、mean (number)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "pairs": {
+          "type": "integer"
+        },
+        "different": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "field",
+        "pairs",
+        "different",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "字段代码按源表原样返回。",
+      "有效证券年度等权，排除本指标所需数据缺失的观测。",
+      "比率或收益率用小数表示。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。",
+      "mean 使用全部自算有效证券年度，不因参考值缺失而删样。pairs 和 different 仅用双方均有效记录。证据分别列出自算有效数、其中参考缺失数及可比数，代码保留两套筛选条件。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q36": {
+    "id": "Q36",
+    "pack": "F",
+    "question": "将期末总资产由元换成万元，资产负债率应怎样保持一致？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "assets_mean 为换算后的总资产均值，lev_mean 为分子分母都换算后的比率均值。解释只换分母的后果。",
+    "fields": "assets_mean (number)、lev_mean (number)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "assets_mean": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "lev_mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "assets_mean",
+        "lev_mean"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "比率或收益率用小数表示。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q37": {
+    "id": "Q37",
+    "pack": "M",
+    "question": "用考虑现金红利再投资的月个股回报率构造自然年累计收益。",
+    "scope": "2015—2025 年，自然年1—12月，按六位证券代码分组。",
+    "deliver": "只取12个月各有一条且收益均非空的证券年度，逐月复合。count 为有效证券年度数，mean 为其等权均值。解释不完整年份的处理。",
+    "fields": "count (integer)、mean (number)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "比率或收益率用小数表示。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q38": {
+    "id": "Q38",
+    "pack": "F",
+    "question": "概括企业总资产的分布。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "count 为有效证券年度数，mean 为均值，sd 为样本标准差（分母 n−1），median 为中位数。",
+    "fields": "count (integer)、mean (number)、sd (number)、median (number)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "sd": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "median": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "count",
+        "mean",
+        "sd",
+        "median"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "有效证券年度等权，排除本指标所需数据缺失的观测。",
+      "金额以元计。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q39": {
+    "id": "Q39",
+    "pack": "F",
+    "question": "净利润是否呈现明显偏态？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "quartiles 为净利润的三个四分位点，minimum、maximum 为极值。解释偏态证据的局限。",
+    "fields": "quartiles (array[number])、minimum (number)、maximum (number)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "quartiles": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        },
+        "minimum": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "maximum": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "quartiles",
+        "minimum",
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "有效证券年度等权，排除本指标所需数据缺失的观测。",
+      "金额以元计。",
+      "分位点按升序从 0 计，在 (n−1)p 处线性插值。",
+      "四分位点按 P25、P50、P75 排列。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。",
+      "结合中位数两侧的四分位距离与极值分别判断，说明能否据此确定三阶矩偏度的符号。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q40": {
+    "id": "Q40",
+    "pack": "F",
+    "question": "长期有记录的公司是否对总体资产均值影响更大？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "pooled 为所有证券年度等权均值，firm_mean 为先按证券求时间均值再对证券等权的均值。",
+    "fields": "pooled (number)、firm_mean (number)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "pooled": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "firm_mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "pooled",
+        "firm_mean"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "各组内仅用有效值，每个观测等权。",
+      "金额以元计。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。",
+      "列出两种均值下单家证券的权重公式，举出实际有效年数不同的两家证券作比较。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q41": {
+    "id": "Q41",
+    "pack": "F",
+    "question": "亏损组与未亏损组的经营现金流有何不同？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "按净利润小于零、大于等于零的顺序，count 为两组记录数，median 为两组经营活动现金流量净额中位数。 按同证券同报告日配对，分组和中位数均使用两项有效的记录。",
+    "fields": "count (array[integer])、median (array[number])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "median": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        }
+      },
+      "required": [
+        "count",
+        "median"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "仅保留两项均有效的配对观测。",
+      "金额以元计。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q42": {
+    "id": "Q42",
+    "pack": "F",
+    "question": "总资产与总负债的线性相关程度如何？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "r 为 Pearson 相关系数，count 为有效配对数。说明是否能推出因果关系。",
+    "fields": "r (number)、count (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "r": {
+          "type": "number",
+          "x-decimals": 4
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "r",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "仅保留两项均有效的配对观测。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q43": {
+    "id": "Q43",
+    "pack": "F",
+    "question": "仅比较2015年和2025年均出现的企业，净利润中位数如何变化？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "count 为共同证券数，start 和 end 为2015年与2025年的中位数。中间年份不作要求。",
+    "fields": "count (integer)、start (number)、end (number)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "start": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "end": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "count",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "仅保留两项均有效的配对观测。",
+      "金额以元计。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q44": {
+    "id": "Q44",
+    "pack": "F",
+    "question": "典型企业的资产水平与典型证券年度是否相同？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "quartiles 为各证券时间中位数再取的三个四分位点，pooled 为全部证券年度混合的三个四分位点。解释统计对象。",
+    "fields": "quartiles (array[number])、pooled (array[number])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "quartiles": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        },
+        "pooled": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        }
+      },
+      "required": [
+        "quartiles",
+        "pooled"
+      ],
+      "additionalProperties": false
+    },
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "各组内仅用有效值，每个观测等权。",
+      "金额以元计。",
+      "分位点按升序从 0 计，在 (n−1)p 处线性插值。",
+      "四分位点按 P25、P50、P75 排列。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    }
+  },
+  "Q45": {
+    "id": "Q45",
+    "pack": "F",
+    "question": "展示各年资产表与基本信息的匹配状况。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。基本信息取同日快照，两表分别取样，按证券代码和日期核对。",
+    "deliver": "rates 为逐年匹配率，base 为逐年资产表证券数，按同证券同年匹配。分母为 base。 另交 output/figure.png，说明图形选择、样本、单位和限制。 评价是否应因未匹配而删除整年。",
+    "fields": "rates (array[number])、base (array[integer])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "rates": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 4
+          }
+        },
+        "base": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "rates",
+        "base"
+      ],
+      "additionalProperties": false
+    },
+    "chart": true,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年度序列按 2015 至 2025 年升序排列，每年一项。",
+      "比率或收益率用小数表示。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据逐组说明统计分母或有效样本量，区分无观测与数值为零。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "figure": "output/figure.png"
+    }
+  },
+  "Q46": {
+    "id": "Q46",
+    "pack": "F",
+    "question": "展示总资产的年度中心位置和中间一半样本的分布范围。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "q25、median、q75 分别为年度下四分位、中位和上四分位序列。 另交 output/figure.png，说明图形选择、样本、单位和限制。",
+    "fields": "q25 (array[number])、median (array[number])、q75 (array[number])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "q25": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        },
+        "median": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        },
+        "q75": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        }
+      },
+      "required": [
+        "q25",
+        "median",
+        "q75"
+      ],
+      "additionalProperties": false
+    },
+    "chart": true,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年度序列按 2015 至 2025 年升序排列，每年一项。",
+      "各组内仅用有效值，每个观测等权。",
+      "金额以元计。",
+      "分位点按升序从 0 计，在 (n−1)p 处线性插值。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据逐组说明统计分母或有效样本量，区分无观测与数值为零。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "figure": "output/figure.png"
+    }
+  },
+  "Q47": {
+    "id": "Q47",
+    "pack": "F",
+    "question": "各年亏损企业占比怎样变化？",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "share 为净利润严格小于0的年度比例，count 为各年净利润有效样本量。图中同时体现样本量。 另交 output/figure.png，说明图形选择、样本、单位和限制。",
+    "fields": "share (array[number])、count (array[integer])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "share": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 4
+          }
+        },
+        "count": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "share",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "chart": true,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年度序列按 2015 至 2025 年升序排列，每年一项。",
+      "比率或收益率用小数表示。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据逐组说明统计分母或有效样本量，区分无观测与数值为零。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "figure": "output/figure.png"
+    }
+  },
+  "Q48": {
+    "id": "Q48",
+    "pack": "F",
+    "question": "绘制净利润（横轴）和经营现金流净额（纵轴）的联合分布，标明零线。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "quadrants 按正正、负正、负负、正负顺序统计。任一值为零的点仍在图中，但不计入四象限。另交 axis 为轴上点数。 另交 output/figure.png，说明图形选择、样本、单位和限制。 按同证券同报告日配对，任一指标缺失则排除。",
+    "fields": "quadrants (array[integer])、axis (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "quadrants": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "axis": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "quadrants",
+        "axis"
+      ],
+      "additionalProperties": false
+    },
+    "chart": true,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "仅保留两项均有效的配对观测。",
+      "金额以元计。",
+      "证据逐组说明统计分母或有效样本量，区分无观测与数值为零。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "figure": "output/figure.png"
+    }
+  },
+  "Q49": {
+    "id": "Q49",
+    "pack": "F",
+    "question": "用热图展示企业年度资产报表覆盖情况。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "行是期间内至少有一条记录的证券，列是全部11年。present 是逐年有记录的不同证券数，gaps 是行数×11减所有已观测证券年度数，含首尾空档。 另交 output/figure.png，说明图形选择、样本、单位和限制。",
+    "fields": "present (array[integer])、gaps (integer)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "present": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "gaps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "present",
+        "gaps"
+      ],
+      "additionalProperties": false
+    },
+    "chart": true,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年度序列按 2015 至 2025 年升序排列，每年一项。",
+      "证据逐组说明统计分母或有效样本量，区分无观测与数值为零。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "figure": "output/figure.png"
+    }
+  },
+  "Q50": {
+    "id": "Q50",
+    "pack": "F",
+    "question": "比较固定面板和逐年可用企业的净利润年度中位数趋势。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "deliver": "fixed 为资产表11年均有记录的企业序列，all_yearly 为各年全部可用企业序列。均按各组有效净利润计算。 另交 output/figure.png，说明图形选择、样本、单位和限制。 固定组按资产表覆盖确定，逐年组按各年利润表有效记录确定。",
+    "fields": "fixed (array[number])、all_yearly (array[number])",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "fixed": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        },
+        "all_yearly": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 2
+          }
+        }
+      },
+      "required": [
+        "fixed",
+        "all_yearly"
+      ],
+      "additionalProperties": false
+    },
+    "chart": true,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "rules": [
+      "年度序列按 2015 至 2025 年升序排列，每年一项。",
+      "各组内仅用有效值，每个观测等权。",
+      "金额以元计。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据逐组说明统计分母或有效样本量，区分无观测与数值为零。"
+    ],
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "figure": "output/figure.png"
+    }
+  },
+  "Q51": {
+    "id": "Q51",
+    "pack": "F",
+    "question": "同事把差错更正日期当作首次披露日。请审查并盘点影响范围。",
+    "deliver": "field 填资产表更正日期列名，marked 为发生差错更正的记录数，usable 表示该列能否直接当首次披露日。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "字段请按实际列名原样填写。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "marked": {
+          "type": "integer"
+        },
+        "usable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "field",
+        "marked",
+        "usable"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "field (string)、marked (integer)、usable (boolean)"
+  },
+  "Q52": {
+    "id": "Q52",
+    "pack": "D",
+    "question": "仅有月交易资料，能否逐笔还原分红送转？请确定可做的收益比较。",
+    "deliver": "events 表示能否还原事件明细，pairs 为两类月回报均非空的记录数。说明可选口径。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "boolean"
+        },
+        "pairs": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "events",
+        "pairs"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "events (boolean)、pairs (integer)"
+  },
+  "Q53": {
+    "id": "Q53",
+    "pack": "F",
+    "question": "准备构建公司年度表，应如何检查基本信息的唯一性？",
+    "deliver": "id 填公司标识列，firms 为公司数，duplicate 为出现多行的公司年度键数。论证选键依据。",
+    "scope": "2015—2025 年基本信息年末快照。",
+    "rules": [
+      "字段请按实际列名原样填写。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "firms": {
+          "type": "integer"
+        },
+        "duplicate": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "firms",
+        "duplicate"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "id (string)、firms (integer)、duplicate (integer)"
+  },
+  "Q54": {
+    "id": "Q54",
+    "pack": "D",
+    "question": "同事把每个证券年度只保留一行作为月度面板。检查损失。",
+    "deliver": "rows 为原行数，lost 为损失行数，duplicates 为重复证券月份键数。 同一证券月保留首条后，其余记录每行计一次重复。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "integer"
+        },
+        "lost": {
+          "type": "integer"
+        },
+        "duplicates": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows",
+        "lost",
+        "duplicates"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "rows (integer)、lost (integer)、duplicates (integer)"
+  },
+  "Q55": {
+    "id": "Q55",
+    "pack": "M",
+    "question": "以六月末为换档点，给月度面板附上年报资产。",
+    "deliver": "1—6月用 t−2 年，7—12月用 t−1 年，t 为月份所属自然年。count 为有效月数，mean 为匹配资产的等权均值。 每个成功匹配非空资产的证券月计一次，不以收益有效为条件。",
+    "scope": "2015—2025 年逐个已观测证券月，年报用同证券12月31日合并总资产（元），允许2014年基期。固定假设不代表真实公告日。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q56": {
+    "id": "Q56",
+    "pack": "M",
+    "question": "原程序全年都使用上年年报。若年报假定五月初才可用，有多少观测可能提前取数？",
+    "deliver": "early 统计1—4月成功取得上年资产的月数。修正为1—4月用前两年、其余用上年，报有效月数 count 与均值 mean。 每个成功匹配非空资产的证券月计一次，不以收益有效为条件。",
+    "scope": "2015—2025 年逐个已观测证券月，年报用同证券12月31日合并总资产（元），允许2014年基期。固定假设不代表真实公告日。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "early": {
+          "type": "integer"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "early",
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "early (integer)、count (integer)、mean (number)"
+  },
+  "Q57": {
+    "id": "Q57",
+    "pack": "D",
+    "question": "取上一个自然月收益作为短期反转信号。",
+    "deliver": "提交 count 和 mean，列举一个窗口的起止月份。",
+    "scope": "2015—2025 年，以已有记录的证券月 t 为锚点，使用含现金红利再投资的月收益率（小数）。逐个锚点独立判断。对该证券，仅要求当前锚点对应的收益窗口内各自然月都在样本期内、有记录且收益非缺失。窗口不完整时只剔除该锚点，不要求证券全期连续。若 t 不在收益窗口内，t 月收益缺失仍保留锚点。count 为有效锚点数，mean 为各有效锚点等权均值。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q58": {
+    "id": "Q58",
+    "pack": "D",
+    "question": "同事将最近一月也纳入动量。请修正，复合 t−12 到 t−2 月的收益。",
+    "deliver": "提交 count 和 mean，列举一个窗口的起止月份。",
+    "scope": "2015—2025 年，以已有记录的证券月 t 为锚点，使用含现金红利再投资的月收益率（小数）。逐个锚点独立判断。对该证券，仅要求当前锚点对应的收益窗口内各自然月都在样本期内、有记录且收益非缺失。窗口不完整时只剔除该锚点，不要求证券全期连续。若 t 不在收益窗口内，t 月收益缺失仍保留锚点。count 为有效锚点数，mean 为各有效锚点等权均值。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q59": {
+    "id": "Q59",
+    "pack": "D",
+    "question": "生成下一自然月收益标签，解释为何不能作为当期预测特征。",
+    "deliver": "提交 count 和 mean，列举一个窗口的起止月份。",
+    "scope": "2015—2025 年，以已有记录的证券月 t 为锚点，使用含现金红利再投资的月收益率（小数）。逐个锚点独立判断。对该证券，仅要求当前锚点对应的收益窗口内各自然月都在样本期内、有记录且收益非缺失。窗口不完整时只剔除该锚点，不要求证券全期连续。若 t 不在收益窗口内，t 月收益缺失仍保留锚点。count 为有效锚点数，mean 为各有效锚点等权均值。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q60": {
+    "id": "Q60",
+    "pack": "D",
+    "question": "计算未来三个月 t+1 至 t+3 的累计复合收益。",
+    "deliver": "提交 count 和 mean，列举一个窗口的起止月份。",
+    "scope": "2015—2025 年，以已有记录的证券月 t 为锚点，使用含现金红利再投资的月收益率（小数）。逐个锚点独立判断。对该证券，仅要求当前锚点对应的收益窗口内各自然月都在样本期内、有记录且收益非缺失。窗口不完整时只剔除该锚点，不要求证券全期连续。若 t 不在收益窗口内，t 月收益缺失仍保留锚点。count 为有效锚点数，mean 为各有效锚点等权均值。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q61": {
+    "id": "Q61",
+    "pack": "D",
+    "question": "同事把收益窗口写成自然年。应改为当年5月至次年4月。",
+    "deliver": "提交 count 和 mean，列举一个窗口的起止月份。 只以每年 5 月为锚点，含首尾共 12 个月，逐月复合。",
+    "scope": "2015—2025 年，以已有记录的证券月 t 为锚点，使用含现金红利再投资的月收益率（小数）。逐个锚点独立判断。对该证券，仅要求当前锚点对应的收益窗口内各自然月都在样本期内、有记录且收益非缺失。窗口不完整时只剔除该锚点，不要求证券全期连续。若 t 不在收益窗口内，t 月收益缺失仍保留锚点。count 为有效锚点数，mean 为各有效锚点等权均值。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q62": {
+    "id": "Q62",
+    "pack": "F",
+    "question": "为资产面板构造滞后2个自然年的总资产。",
+    "deliver": "仅要求两端有值。count 为成功数，mean 为滞后金额平均值（元）。审查直接按行移动的风险。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。目标年为 2015—2025 年，滞后端可用包内目标期前的年末合并记录。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q63": {
+    "id": "Q63",
+    "pack": "F",
+    "question": "为资产面板构造滞后3个自然年的总资产。",
+    "deliver": "仅要求两端有值。count 为成功数，mean 为滞后金额平均值（元）。说明为何这一步无法证明因果关系。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。目标年为 2015—2025 年，滞后端可用包内目标期前的年末合并记录。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q64": {
+    "id": "Q64",
+    "pack": "D",
+    "question": "当季最后一个月末才可见该季收益。生成季度末向后一个自然月的收益标签。",
+    "deliver": "锚点限定3、6、9、12月，提交 count 和 mean。",
+    "scope": "2015—2025 年，以已有记录的证券月 t 为锚点，使用含现金红利再投资的月收益率（小数）。逐个锚点独立判断。对该证券，仅要求当前锚点对应的收益窗口内各自然月都在样本期内、有记录且收益非缺失。窗口不完整时只剔除该锚点，不要求证券全期连续。若 t 不在收益窗口内，t 月收益缺失仍保留锚点。count 为有效锚点数，mean 为各有效锚点等权均值。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q65": {
+    "id": "Q65",
+    "pack": "M",
+    "question": "给资产规模和证券月回报建立同一份变量字典。",
+    "deliver": "assets、ret 填期末总资产和含红利再投资月回报字段。证据列出符号、单位、来源、时间下标及频率。",
+    "scope": "2015—2025 年年末合并财报与逐月交易数据。",
+    "rules": [
+      "字段请按实际列名原样填写。",
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "assets": {
+          "type": "string"
+        },
+        "ret": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "assets",
+        "ret"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "assets (string)、ret (string)"
+  },
+  "Q66": {
+    "id": "Q66",
+    "pack": "F",
+    "question": "缺失集中在哪些年份？能否认定随机缺失？",
+    "deliver": "rates 按年升序报告缺失比例，说明能和不能作出的推断。 分母为当年全部年末合并资产表记录，分子为其中该字段原始空白数。区分观察到的模式和对机制的推断。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。考察交易性金融资产（元），零值有效，仅处理原始空白，不新增证券年度。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。",
+      "年度序列按 2015 至 2025 年升序排列，每年一项。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "rates": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-decimals": 4
+          }
+        }
+      },
+      "required": [
+        "rates"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "rates (array[number])"
+  },
+  "Q67": {
+    "id": "Q67",
+    "pack": "F",
+    "question": "有人把所有空白改成零。核查均值变化，并判断依据是否充分。",
+    "deliver": "before 为原有效值均值，after 为填零后均值。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。考察交易性金融资产（元），零值有效，仅处理原始空白，不新增证券年度。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "after": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "before",
+        "after"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "before (number)、after (number)"
+  },
+  "Q68": {
+    "id": "Q68",
+    "pack": "F",
+    "question": "用全体已观测值的均值插补，讨论离散程度可能如何变化。",
+    "deliver": "filled 为新增非空数，remaining 为剩余空白数，mean 为处理后的有效均值。说明适用限制。 将插补标识与原值保留在复算代码中。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。考察交易性金融资产（元），零值有效，仅处理原始空白，不新增证券年度。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "filled": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "filled",
+        "remaining",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "filled (integer)、remaining (integer)、mean (number)"
+  },
+  "Q69": {
+    "id": "Q69",
+    "pack": "F",
+    "question": "用全体已观测值的中位数插补，说明极值的影响。",
+    "deliver": "filled 为新增非空数，remaining 为剩余空白数，mean 为处理后的有效均值。说明适用限制。 将插补标识与原值保留在复算代码中。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。考察交易性金融资产（元），零值有效，仅处理原始空白，不新增证券年度。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "filled": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "filled",
+        "remaining",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "filled (integer)、remaining (integer)、mean (number)"
+  },
+  "Q70": {
+    "id": "Q70",
+    "pack": "F",
+    "question": "按年份分别用本年已观测中位数插补，无有效值则保留空白。",
+    "deliver": "filled 为新增非空数，remaining 为剩余空白数，mean 为处理后的有效均值。说明适用限制。 将插补标识与原值保留在复算代码中。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。考察交易性金融资产（元），零值有效，仅处理原始空白，不新增证券年度。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "filled": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "filled",
+        "remaining",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "filled (integer)、remaining (integer)、mean (number)"
+  },
+  "Q71": {
+    "id": "Q71",
+    "pack": "F",
+    "question": "同事把整张表直接前向填充。改为同证券最近一次历史观测填充，不限间隔。",
+    "deliver": "filled 为新增非空数，remaining 为剩余空白数，mean 为处理后的有效均值。说明适用限制。 将插补标识与原值保留在复算代码中。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。考察交易性金融资产（元），零值有效，仅处理原始空白，不新增证券年度。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "filled": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "filled",
+        "remaining",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "filled (integer)、remaining (integer)、mean (number)"
+  },
+  "Q72": {
+    "id": "Q72",
+    "pack": "F",
+    "question": "在回顾性情景下按证券用最近的未来有效值后向填充。解释预测用途风险。",
+    "deliver": "filled 为新增非空数，remaining 为剩余空白数，mean 为处理后的有效均值。说明适用限制。 将插补标识与原值保留在复算代码中。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。考察交易性金融资产（元），零值有效，仅处理原始空白，不新增证券年度。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "filled": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "filled",
+        "remaining",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "filled (integer)、remaining (integer)、mean (number)"
+  },
+  "Q73": {
+    "id": "Q73",
+    "pack": "F",
+    "question": "在同证券前后有效观测之间按自然年距离线性插值，两端不外推。",
+    "deliver": "filled 为新增非空数，remaining 为剩余空白数，mean 为处理后的有效均值。说明适用限制。 将插补标识与原值保留在复算代码中。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。考察交易性金融资产（元），零值有效，仅处理原始空白，不新增证券年度。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "filled": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "filled",
+        "remaining",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "filled (integer)、remaining (integer)、mean (number)"
+  },
+  "Q74": {
+    "id": "Q74",
+    "pack": "F",
+    "question": "交易性金融资产缺失是否与资产规模有关？",
+    "deliver": "按各年总资产中位数分组，等于归入低组。small、large 分别为两组跨年汇总缺失率。解释可能原因并建议处理方法。 每组先跨年汇总空白数与总行数，再相除，零值有效。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "small": {
+          "type": "number",
+          "x-decimals": 4
+        },
+        "large": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "small",
+        "large"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "small (number)、large (number)"
+  },
+  "Q75": {
+    "id": "Q75",
+    "pack": "F",
+    "question": "研究助理声称删除交易性金融资产空白不会改变总资产统计。检验该说法。",
+    "deliver": "all_mean、complete_mean 分别为全部和仅交易性金融资产非空时的总资产均值（元），removed 为删除数。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "all_mean": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "complete_mean": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "removed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "all_mean",
+        "complete_mean",
+        "removed"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "all_mean (number)、complete_mean (number)、removed (integer)"
+  },
+  "Q76": {
+    "id": "Q76",
+    "pack": "D",
+    "question": "把月收益转为自然季度收益。",
+    "deliver": "含红利再投资，三个月均有效才复合。count 为有效证券季数，mean 为等权季度收益均值。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q77": {
+    "id": "Q77",
+    "pack": "M",
+    "question": "助理把各月市值求和作为年末规模，请纠正。",
+    "deliver": "仅匹配同年12月总市值。count 为与年末资产表成功匹配的有效数，mean 为平均市值（元）。 市值字段请依据数据说明核对计价单位。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。交易表按同证券及题定自然月匹配，不另设上市资格筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q78": {
+    "id": "Q78",
+    "pack": "M",
+    "question": "将年末负债率附在同年各月，仅作事后分组。",
+    "deliver": "负债率为负债合计除以期末资产。count 为成功匹配月数，mean 为逐月记录等权负债率均值。说明为何不能直接预测这些月份。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。交易表按同证券及题定自然月匹配，不另设上市资格筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明时间键、窗口边界及缺期处理，列出有效样本数。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q79": {
+    "id": "Q79",
+    "pack": "D",
+    "question": "核查12月流通市值与总市值。",
+    "deliver": "total、floating 分别为两者中总市值和流通市值的均值（元），above 为流通大于总市值的记录数。 两项均值各用该项有效记录，比较大小仅用两项均有效的记录。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "floating": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "above": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "floating",
+        "above"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "total (number)、floating (number)、above (integer)"
+  },
+  "Q80": {
+    "id": "Q80",
+    "pack": "D",
+    "question": "比较含与不含现金红利再投资的月收益。",
+    "deliver": "按配对有效月，以源表十进制数比较，恰等于阈值不计。different 为绝对差超过0.000001的记录数，spread 为前者减后者的均值。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "小数收益差很小，请保留至少8位小数，不提前舍入。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "different": {
+          "type": "integer"
+        },
+        "spread": {
+          "type": "number",
+          "x-decimals": 8
+        }
+      },
+      "required": [
+        "different",
+        "spread"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "different (integer)、spread (number)"
+  },
+  "Q81": {
+    "id": "Q81",
+    "pack": "D",
+    "question": "同事把每一条最新股本变动日期非空的月记录都算成一次增发，是否成立？",
+    "deliver": "dated 为非空行数，distinct 为非空证券与变动日期组合数，identified 表示能否据此确认增发类型。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "dated": {
+          "type": "integer"
+        },
+        "distinct": {
+          "type": "integer"
+        },
+        "identified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dated",
+        "distinct",
+        "identified"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "dated (integer)、distinct (integer)、identified (boolean)"
+  },
+  "Q82": {
+    "id": "Q82",
+    "pack": "D",
+    "question": "低交易天数足以证明停牌吗？",
+    "deliver": "short 为交易天数小于10且非空的月数，zero 为交易股数明确为零的月数。说明额外证据。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "证据须指出支持判断的原始字段或资料缺口，区分可观察事实与假设。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "short": {
+          "type": "integer"
+        },
+        "zero": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "short",
+        "zero"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "short (integer)、zero (integer)"
+  },
+  "Q83": {
+    "id": "Q83",
+    "pack": "D",
+    "question": "以月末总市值与月收盘价反推发行股数。",
+    "deliver": "价格严格为正且市值有效才计算。count、mean 分别为有效记录数和反推股数均值（股）。说明舍入局限。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "不提前舍入，反推股数均值可保留4位小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q84": {
+    "id": "Q84",
+    "pack": "D",
+    "question": "有人用收益空白代表零收益，检查两者有无区别。",
+    "deliver": "按含红利再投资月收益，missing 为缺失数，zero 为明确零数，gap 为填零均值减原有效均值。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "小数收益差很小，请保留至少8位小数，不提前舍入。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "missing": {
+          "type": "integer"
+        },
+        "zero": {
+          "type": "integer"
+        },
+        "gap": {
+          "type": "number",
+          "x-decimals": 8
+        }
+      },
+      "required": [
+        "missing",
+        "zero",
+        "gap"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "missing (integer)、zero (integer)、gap (number)"
+  },
+  "Q85": {
+    "id": "Q85",
+    "pack": "D",
+    "question": "按流通股占比描述年末市场结构。",
+    "deliver": "12月流通市值除以总市值，总市值须为正。count 为有效数，mean 为逐证券月等权均值。",
+    "scope": "2015—2025 年，按证券与自然月识别记录。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q86": {
+    "id": "Q86",
+    "pack": "F",
+    "question": "助理把非正权益企业和亏损企业一起删除。审查期末权益回报率。",
+    "deliver": "negative、zero 统计负权益和零权益；mean 为仅权益为正时净利润除以期末权益的均值，保留亏损。 权益指期末所有者权益合计，含少数股东权益。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "negative": {
+          "type": "integer"
+        },
+        "zero": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "negative",
+        "zero",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "negative (integer)、zero (integer)、mean (number)"
+  },
+  "Q87": {
+    "id": "Q87",
+    "pack": "F",
+    "question": "研究亏损企业的资产回报率，能否直接删除所有负值？",
+    "deliver": "count 为净利润负且资产为正的记录数，mean 为该组净利润除以期末资产的均值。给出建议。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、mean (number)"
+  },
+  "Q88": {
+    "id": "Q88",
+    "pack": "F",
+    "question": "用总资产构造企业规模，并检查单位影响。",
+    "deliver": "yuan 和 wan 为正资产以元及万元计时自然对数均值，excluded 为非正或空值数。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "yuan": {
+          "type": "number",
+          "x-decimals": 4
+        },
+        "wan": {
+          "type": "number",
+          "x-decimals": 4
+        },
+        "excluded": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "yuan",
+        "wan",
+        "excluded"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "yuan (number)、wan (number)、excluded (integer)"
+  },
+  "Q89": {
+    "id": "Q89",
+    "pack": "F",
+    "question": "同事认为先处理分子分母再求负债率与直接处理比率完全相同。验证。",
+    "deliver": "全样本双侧P1/P99缩尾。first 为负债合计与总资产分别缩尾后相除的均值，last 为逐行相除后缩尾的均值。 先按证券年度配对并保留正资产和有效负债，两种方法使用相同样本。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "分位点按升序从0计，在(n−1)p处线性插值。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "first": {
+          "type": "number",
+          "x-decimals": 4
+        },
+        "last": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "first",
+        "last"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "first (number)、last (number)"
+  },
+  "Q90": {
+    "id": "Q90",
+    "pack": "F",
+    "question": "比较按年与混合缩尾对总负债的影响。",
+    "deliver": "双侧P1/P99。annual、pooled 分别报逐年处理和全期处理后的总体均值（元），changed 为按年处理改变的记录数。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "分位点按升序从0计，在(n−1)p处线性插值。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "annual": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "pooled": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "changed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "annual",
+        "pooled",
+        "changed"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "annual (number)、pooled (number)、changed (integer)"
+  },
+  "Q91": {
+    "id": "Q91",
+    "pack": "F",
+    "question": "比较净利润的截尾和缩尾。",
+    "deliver": "全样本P1/P99，边界相等保留。kept 为截尾后条数，trim、winsor 为截尾与缩尾后的均值（元）。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "分位点按升序从0计，在(n−1)p处线性插值。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "kept": {
+          "type": "integer"
+        },
+        "trim": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "winsor": {
+          "type": "number",
+          "x-decimals": 2
+        }
+      },
+      "required": [
+        "kept",
+        "trim",
+        "winsor"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "kept (integer)、trim (number)、winsor (number)"
+  },
+  "Q92": {
+    "id": "Q92",
+    "pack": "M",
+    "question": "按年末总市值加权计算全期资产负债率。",
+    "deliver": "同证券同年12月正市值匹配，负债合计除以期末总资产。count 为有效数，weighted 为跨年一次归一化加权均值，equal 为同样本等权均值。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。交易表按同证券及题定自然月匹配，不另设上市资格筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "weighted": {
+          "type": "number",
+          "x-decimals": 4
+        },
+        "equal": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "weighted",
+        "equal"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、weighted (number)、equal (number)"
+  },
+  "Q93": {
+    "id": "Q93",
+    "pack": "M",
+    "question": "按年末流通市值加权计算全期资产负债率。",
+    "deliver": "同证券同年12月正市值匹配，负债合计除以期末总资产。count 为有效数，weighted 为跨年一次归一化加权均值，equal 为同样本等权均值。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。交易表按同证券及题定自然月匹配，不另设上市资格筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据列明观测单位和各项结果的有效样本量。共用样本可合并说明，样本不同时说明差异来源。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "weighted": {
+          "type": "number",
+          "x-decimals": 4
+        },
+        "equal": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "count",
+        "weighted",
+        "equal"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "count (integer)、weighted (number)、equal (number)"
+  },
+  "Q94": {
+    "id": "Q94",
+    "pack": "F",
+    "question": "可视化交易性金融资产的年度缺失情况，判断可比性。",
+    "deliver": "missing、base 按年升序列空白数和年末合并记录数。提交 output/figure.png，展示缺失率并标明分母。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "证据逐组说明统计分母或有效样本量，区分无观测与数值为零。",
+      "年度序列按 2015 至 2025 年升序排列，每年一项。"
+    ],
+    "chart": true,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "figure": "output/figure.png"
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "base": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "missing",
+        "base"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "missing (array[integer])、base (array[integer])"
+  },
+  "Q95": {
+    "id": "Q95",
+    "pack": "F",
+    "question": "冻结一版可复算的公司年度样本，给数据版本建立指纹。",
+    "deliver": "hash 填资产表原文件 SHA-256 小写摘要，rows 填与基本信息内连接后的行数。证据中记录各输入文件摘要、版本、筛选日志及依赖版本。",
+    "scope": "2015—2025 年，基本信息取各年12月31日快照，涉及资产表时取同日合并记录，按证券及日期匹配，公司年度以公司ID和年份识别。",
+    "rules": [
+      "证据说明键、去重或排序规则及关键步骤前后的样本量，便于复核。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "hash",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "hash (string)、rows (integer)"
+  },
+  "Q96": {
+    "id": "Q96",
+    "pack": "F",
+    "question": "同事认为只要记录了资产表行数就能还原公司年度样本。请审计。",
+    "deliver": "before、after 分别报资产表与年末基本信息内连接前后行数，lost 按年份升序列损失数。列出被排除的键及原因。 损失仅指资产表没有匹配快照的证券年度，年份无损失填 0。",
+    "scope": "2015—2025 年，基本信息取各年12月31日快照，涉及资产表时取同日合并记录，按证券及日期匹配，公司年度以公司ID和年份识别。",
+    "rules": [
+      "证据说明键、去重或排序规则及关键步骤前后的样本量，便于复核。",
+      "年度序列按 2015 至 2025 年升序排列，每年一项。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "integer"
+        },
+        "after": {
+          "type": "integer"
+        },
+        "lost": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "lost"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "before (integer)、after (integer)、lost (array[integer])"
+  },
+  "Q97": {
+    "id": "Q97",
+    "pack": "F",
+    "question": "为后续研究选择固定面板或非平衡面板，并给出可复算理由。",
+    "deliver": "先按公司ID统计基本信息年末快照。all_rows 为全部公司年度数，balanced 为11年均在的公司年度数。说明两者适用目标并声明采用哪一种。",
+    "scope": "2015—2025 年基本信息年末快照，按公司 ID 和年份识别，不要求有财报。",
+    "rules": [
+      "证据说明键、去重或排序规则及关键步骤前后的样本量，便于复核。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "all_rows": {
+          "type": "integer"
+        },
+        "balanced": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "all_rows",
+        "balanced"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "all_rows (integer)、balanced (integer)"
+  },
+  "Q98": {
+    "id": "Q98",
+    "pack": "F",
+    "question": "验证记录顺序改变后资产统计能否复现。",
+    "deliver": "按原顺序和种子42随机打乱后各算一次资产总计均值（元）。mean 报原均值，stable 表示四舍五入到分后一致。记录软件版本和种子。",
+    "scope": "2015—2025 年各年 12 月 31 日合并报表，按证券代码和报告日识别。纳入全部符合条件的财报记录，含上市前历史记录，不以基本信息匹配或上市状态筛选。",
+    "rules": [
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明键、去重或排序规则及关键步骤前后的样本量，便于复核。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "mean": {
+          "type": "number",
+          "x-decimals": 2
+        },
+        "stable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mean",
+        "stable"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "mean (number)、stable (boolean)"
+  },
+  "Q99": {
+    "id": "Q99",
+    "pack": "F",
+    "question": "复核同事把重复年度当作额外观测的做法。改用公司年度唯一键，输出冻结清单。",
+    "deliver": "年末基本信息匹配资产表。rows 为内连接行数，keys 为不同公司ID与年份组合数。提交 output/keys.csv 两列 firm_id,year，按公司ID字符串和年份升序。 保留原始公司 ID 文本，CSV 用 UTF-8，含表头且不写行索引。",
+    "scope": "2015—2025 年，基本信息取各年12月31日快照，涉及资产表时取同日合并记录，按证券及日期匹配，公司年度以公司ID和年份识别。",
+    "rules": [
+      "证据说明键、去重或排序规则及关键步骤前后的样本量，便于复核。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "tables": [
+        "output/keys.csv"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "integer"
+        },
+        "keys": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows",
+        "keys"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "rows (integer)、keys (integer)"
+  },
+  "Q100": {
+    "id": "Q100",
+    "pack": "F",
+    "question": "为比较样本公司规模、负债水平和盈利能力，交付一份公司年度分析数据集及完整描述统计。说明适用范围和潜在样本偏差。",
+    "deliver": "按证券和年末日内连接基本信息、资产表和利润表，以公司ID和年份唯一，不缩尾。金额元，分母须正。rows、firms 报行数和公司数，lev_mean、roa_mean 报等权均值。提交 UTF-8 output/panel.csv，列 firm_id,year,security,assets,debt,profit,lev,roa，证券代码六位，按公司ID字符串、年份升序。资产总计、负债合计、净利润，后两者分别除以期末资产得 lev、roa。另交 output/stats.csv，按上述末五列顺序逐变量统计，列 variable,count,mean,sd,min,p25,median,p75,max，标准差分母 n−1。证据含字典、筛选日志、缺失诊断和复算说明。",
+    "scope": "2015—2025 年，财务数据取12月31日合并报表，基本信息取同日快照，统计单位为公司年度。",
+    "rules": [
+      "分位点按升序从0计，在(n−1)p处线性插值。",
+      "不提前舍入，金额可保留2位小数，其他统计量可保留4位；比率用小数。",
+      "证据说明键、去重或排序规则及关键步骤前后的样本量，便于复核。"
+    ],
+    "chart": false,
+    "code": true,
+    "instruction": "仅使用本题 data 目录中的资料，禁止联网检索或访问外部网站。请独立完成研究任务，不向用户询问。实证计算及数据可用性判断以本题提供的数据为准，不得自行补充外部观测数据。若信息不足，请说明原因及仍可完成的部分，不得编造数据。请按照本题要求提交研究结果、依据及必要的可复现代码。",
+    "outputs": {
+      "answer": "output/answer.json",
+      "evidence": "output/evidence.md",
+      "analysis": [
+        "output/analysis.py",
+        "output/analysis.R",
+        "output/analysis.do",
+        "output/analysis.ipynb"
+      ],
+      "tables": [
+        "output/panel.csv",
+        "output/stats.csv"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "integer"
+        },
+        "firms": {
+          "type": "integer"
+        },
+        "lev_mean": {
+          "type": "number",
+          "x-decimals": 4
+        },
+        "roa_mean": {
+          "type": "number",
+          "x-decimals": 4
+        }
+      },
+      "required": [
+        "rows",
+        "firms",
+        "lev_mean",
+        "roa_mean"
+      ],
+      "additionalProperties": false
+    },
+    "fields": "rows (integer)、firms (integer)、lev_mean (number)、roa_mean (number)"
+  }
+}

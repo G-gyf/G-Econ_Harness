@@ -1,0 +1,14 @@
+# Track only reviewed source and public task definitions
+*
+!*/
+!/.gitignore
+!/README.md
+!/启动测评.cmd
+!/01_Benchmark/benchmark/DEV03/tasks.json
+!/01_Benchmark/benchmark/DEV03/packs.json
+!/01_Benchmark/evaluator/dev03/*.py
+!/02_EconHarness/src/*.py
+!/02_EconHarness/src/requirements.txt
+!/02_EconHarness/src/contract.example.json
+!/03_Experiments/runner/*.py
+!/03_Experiments/runner/trace.cjs

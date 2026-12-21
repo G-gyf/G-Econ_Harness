@@ -1,0 +1,5 @@
+{
+  "required": ["variable/Lev"],
+  "samples": [{"input":"panel.csv","output":"panel_clean.csv","keys":["CompanyID","Year"],"policy":"fixed"}],
+  "dependencies": {"panel_clean.csv":["variable/Lev"]}
+}
