@@ -1,7 +1,9 @@
 const fs=require('fs'),path=require('path'),z=require('zlib')
 const base=path.join(require('os').homedir(),'.dsh','sessions')
 const folder=path.resolve(process.argv[2]), stamp=Number(process.argv[3]||0)
-const suffix='-DeepSeek-'+path.basename(path.dirname(folder))+'-'+path.basename(folder)+'--'
+const suffix='-'+path.basename(path.dirname(folder))+'-'+path.basename(folder)+'--'
+const recover=process.argv[6]==='recover'
+const norm=v=>path.resolve(v).toLowerCase()
 const magic=Buffer.from('28b52ffd','hex')
 const hash=require('crypto')
 const budget=Number(process.argv[4]||0), elapsed=Number(process.argv[5]||0)
@@ -54,7 +56,10 @@ function parse(file){
    i=j
  }
  const [h]=events
- if(h.cwd!==folder||h.delegationDepth||h.createdAt<stamp*1000-2000)return
+ if(!h.cwd||h.delegationDepth||h.createdAt<stamp*1000-2000)return
+ if(recover){
+   if(!stamp||!elapsed||h.createdAt>1000*(stamp+Math.min(60,elapsed))||Math.abs(events.at(-1).time/1000-stamp-elapsed)>40)return
+ }else if(norm(h.cwd)!==norm(folder))return
  const r={session:h.id,trace:events.some(x=>x.type==='turn/end')?'complete':'partial',calls:0,web:0,requests:0,tool_s:0,max_s:0,failures:0}, seen=new Map(), pending=new Map(), steps=[]
  for(const {type,time,data:d} of events){
    if(type==='turn/end'){
@@ -94,11 +99,13 @@ function parse(file){
  return {metrics:r,steps}
 }
 const matches=[]
-for(const d of fs.readdirSync(base).filter(d=>d.endsWith(suffix))){
+const before=new Set(process.argv[7]&&fs.existsSync(process.argv[7])?JSON.parse(fs.readFileSync(process.argv[7],'utf8')):[])
+for(const d of fs.readdirSync(base).filter(d=>recover?/course8_.*-task--$/i.test(d):d.toLowerCase().endsWith(suffix.toLowerCase())||(before.size&&!before.has(d)))){
  const dir=path.join(base,d)
  for(const s of fs.readdirSync(dir)){
    const file=path.join(dir,s,'session.jsonl.zstd')
    if(!fs.existsSync(file))continue
+   if(stamp&&fs.statSync(file).mtimeMs<stamp*1000-2000)continue
    const result=parse(file)
    if(result)matches.push(result)
  }

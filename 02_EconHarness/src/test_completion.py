@@ -11,8 +11,8 @@ class Completion(unittest.TestCase):
         with patch('completion.time.sleep') as sleep:
             a=Mock(side_effect=[error(),error(),42])
             self.assertEqual(completion.request(a,{},lambda:8,log),42)
-            self.assertEqual([c.args[0] for c in sleep.call_args_list],[1,2])
-            for exc,seconds,attempts in [(error(),1,1),(error(),90,3),(ValueError(),90,1)]:
+            self.assertEqual([c.args[0] for c in sleep.call_args_list],[2,5])
+            for exc,seconds,attempts in [(error(),1,1),(error(),90,5),(ValueError(),90,1)]:
                 a=Mock(side_effect=exc)
                 with self.assertRaises(type(exc)):
                     completion.request(a,{},lambda:seconds,log)

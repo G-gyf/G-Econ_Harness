@@ -32,6 +32,10 @@ def preflight(tool):
 def execute(args,folder,home,k,timeout):
     # DSH may write model reasoning to stderr. Do not persist that stream.
     log=home/(k+'.stdout')
+    try:
+        base=Path.home()/'.dsh'/'sessions'
+        save(home/(k+'.before.json'),[v.name for v in base.iterdir() if v.is_dir()])
+    except OSError:pass
     with log.open('xb') as fp:
         print('正在执行',k,'本地输出日志',log,flush=True)
         proc=subprocess.Popen(args+[PROMPT],cwd=folder,stdin=subprocess.DEVNULL,stdout=fp)
@@ -66,10 +70,20 @@ def execute(args,folder,home,k,timeout):
 
 PANEL='1,3,8,9,30,38,47,55,66,100'
 
-def trace(folder,home,r):
+def trace(folder,home,r,recover=False):
     try:
-        raw=subprocess.check_output(['node',str(Path(__file__).with_name('trace.cjs')),str(folder),str(r.get('started',0)),str(r.get('budget',0)),str(r.get('seconds',0))],stderr=subprocess.PIPE,timeout=30)
+        raw=subprocess.check_output(['node',str(Path(__file__).with_name('trace.cjs')),str(folder),str(r.get('started',0)),str(r.get('budget',0)),str(r.get('seconds',0))]+(['recover'] if recover else ['live',str(home/(r['id']+'.before.json'))]),stderr=subprocess.PIPE,timeout=30)
         data=json.loads(raw)
+        from usage_cost import summarize_usage
+        m=data['metrics']
+        if m.get('trace')=='complete' and m.get('requests',0)>0:
+            hit=m.get('cacheReadTokens',0);miss=m.get('inputTokens',0)
+            if hit+miss+m.get('outputTokens',0)==m.get('totalTokens'):
+                m['uncachedInputTokens']=miss
+                m.update(summarize_usage([dict(prompt_tokens=hit+miss,prompt_cache_hit_tokens=hit,prompt_cache_miss_tokens=miss,completion_tokens=m['outputTokens'],total_tokens=m['totalTokens'])],m.get('model','')))
+            else:m['usageMissing']=1
+        else:m['usageMissing']=1
+        save(home/(r['id']+'.usage.json'),m)
         observed=home/(r['id']+'.artifacts.json')
         if observed.exists():
             data['first_nonempty_s']=get(observed)
@@ -80,11 +94,22 @@ def trace(folder,home,r):
         r.update(data['metrics'])
     except (OSError,subprocess.SubprocessError,ValueError,KeyError) as exc:
         r['trace_error']=type(exc).__name__
+        if getattr(exc,'stderr',None):
+            r['trace_reason']=next((v[:140] for v in exc.stderr.decode('utf8','replace').splitlines() if v.startswith('Error:')),'session parse failed')
         r['trace']='unavailable'
 
 def run(tool,name,ids,action,args=None,timeout=1200):
     import re
     if not re.fullmatch('[a-zA-Z0-9_-]+',name):raise ValueError('批次名格式错误')
+    if tool=='WorkBuddy':
+        import msvcrt
+        home=p/'reports'/'compact'/tool/name
+        home.mkdir(parents=True,exist_ok=True)
+        with (home/'.wb.lock').open('a+b') as lock:
+            lock.seek(0)
+            try: msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+            except OSError: raise ValueError('该批次已被占用，请不要重复启动')
+            return _run(tool,name,ids,action,args,timeout)
     if tool=='DeepSeek' and name.lower()=='align_v5':
         import alignment
         if name!=alignment.BATCH:
@@ -120,7 +145,16 @@ def _run(tool,name,ids,action,args=None,timeout=1200):
     home.mkdir(parents=True,exist_ok=True)
     signature={'version':compact.version(),'data':digest(p/'hashes.json'),'tool':tool,'prompt':PROMPT}
     meta=home/'batch.json'
-    if meta.exists() and get(meta)!=signature:raise ValueError('题库版本不一致，请使用新批次。')
+    if tool=='WorkBuddy':
+        import workbuddy
+        if action=='grade':
+            if not meta.exists(): raise ValueError('批次不存在')
+            signature=get(meta)
+            if signature['version']!=compact.version() or signature['data']!=digest(p/'hashes.json'):
+                raise ValueError('题库或数据已变化')
+        else:
+            signature['wb']=workbuddy.config((args or workbuddy.preflight())[1],timeout)
+    if meta.exists() and get(meta)!=signature:raise ValueError('题库或运行配置不一致，旧批次请保留，使用新批次。')
     save(meta,signature)
     for k in ids:
         state=home/(k+'.json');folder=dest/k
@@ -133,6 +167,12 @@ def _run(tool,name,ids,action,args=None,timeout=1200):
             save(state,r)
         if action=='prepare':continue
         if action=='run':
+            if tool=='WorkBuddy' and (r['status']=='running' or (r['status']=='stopped' and
+                    (r.get('execution') in ('interrupted','timeout','unknown') or r.get('error')=='WB_NETWORK'))):
+                if r['status']=='running' and time.time()-r['started']<timeout+60:
+                    raise ValueError('可能仍在运行，请勿重复启动')
+                r=workbuddy.archive(home,folder,k,r)
+                save(state,r)
             if r['status']!='ready':
                 print(k,'跳过已有记录',r['status'])
                 continue
@@ -141,7 +181,12 @@ def _run(tool,name,ids,action,args=None,timeout=1200):
             r.update(status='running',execution='running',started=time.time(),budget=timeout)
             save(state,r)
             try:
-                rc=execute(args,folder,home,k,timeout)
+                if tool=='WorkBuddy':
+                    import workbuddy
+                    r['cli_version']=args[1]
+                    rc=workbuddy.execute(args,folder,home,k,timeout,PROMPT)
+                else:
+                    rc=execute(args,folder,home,k,timeout)
                 r.update(exit_code=rc,execution='completed' if rc==0 else 'failed')
                 if rc:r['error']='CLI 退出码 '+str(rc)
             except (OSError,RuntimeError,subprocess.TimeoutExpired,KeyboardInterrupt) as exc:
@@ -162,10 +207,27 @@ def _run(tool,name,ids,action,args=None,timeout=1200):
         except (ValueError,OSError,TypeError,KeyError,OverflowError,IndexError,RecursionError) as exc:
             r.update(grade='invalid',grade_error=str(exc))
         r['status']='stopped' if r.get('execution','completed')!='completed' or r.get('late') else r['grade']
-        if 'started' in r:trace(folder,home,r)
+        if tool=='WorkBuddy':
+            wb=home/(k+'.wb.result.json')
+            if wb.exists():
+                u=get(wb);raw=u.get('usage') or {}
+                for field,val in [('model',u.get('model')),('effort',u.get('effort')),('requests',u.get('modelCalls')),('calls',u.get('tool_calls')),('credits',u.get('credits')),('inputTokens',raw.get('input_tokens')),('cacheReadTokens',raw.get('cache_read_input_tokens')),('outputTokens',raw.get('output_tokens'))]:
+                    if val is not None:r[field]=val
+                r['totalTokens']=u.get('totalTokens')
+                if r['totalTokens'] is None and raw.get('input_tokens') is not None:
+                    r['totalTokens']=raw['input_tokens']+raw.get('output_tokens',0)
+                r['tokenSource']=u.get('tokenSource','usage')
+                r['uncachedInputTokens']=u.get('uncachedInputTokens')
+            audit=home/(k+'.wb.audit.json')
+            if audit.exists():r['wbAudit']=','.join(get(audit)['flags']) or 'ok'
+            if r.get('error')=='WB_NETWORK':r['failure_type']='network'
+        elif 'started' in r:trace(folder,home,r)
         save(state,r)
         summarize(home)
         print(k,r['status'],r.get('execution'),r['grade'],r.get('error',''),flush=True)
+        if tool=='WorkBuddy' and action=='run' and r['status']=='stopped':
+            print('WB 暂停。网络错误、中断和超时可同批续跑，其他异常请检查日志。')
+            break
         if action=='run' and r.get('execution')=='failed' and r.get('failure_type')=='network':
             print('DSH 连接失败，已保存记录并暂停，恢复网络后续跑。失败题请单独补测。',flush=True)
             break

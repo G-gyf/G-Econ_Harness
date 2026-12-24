@@ -5,9 +5,35 @@ import econ
 from batch import select
 
 def launch():
-    print('DEV03 · 1 DeepSeek Harness (DSH)    2 EconHarness')
-    print('        3 DSH 新题面补测（6 题）    4 刷新统一成绩（离线）')
-    choice=input('选择 > ').strip()
+    print('1 第一层 · DEV03（100题）   2 第二层 · 课程八模块   0 旧版与维护')
+    layer=input('选择题库 > ').strip()
+    if layer=='0':
+        return maintenance()
+    if layer not in ('1','2'):raise ValueError('题库无效')
+    agent={'1':'DeepSeek','2':'WorkBuddy','3':'EconHarness'}[input('1 DSH   2 WorkBuddy   3 Econ_harness > ').strip()]
+    prompt=('1 运行或续跑   2 生成题包   3 重新评分   4 环境检查' if layer=='1' else
+            '1 新批次或同名网络续跑   2 导出单题包   3 查看已存成绩   4 离线检查')
+    action=input('选择操作：'+prompt+' > ').strip()
+    if action not in ('1','2','3','4'):raise ValueError('操作无效')
+    name=input('批次名（英文、数字、短横线、下划线）> ').strip()
+    import re
+    from pathlib import PureWindowsPath
+    if not re.fullmatch('[a-zA-Z0-9_-]{1,60}',name) or PureWindowsPath(name).is_reserved():
+        raise ValueError('批次名无效')
+    if agent=='EconHarness' and name.lower()=='pilot_v6':raise ValueError('pilot_v6 已作废')
+    if layer=='2':
+        import modules_runner
+        return modules_runner.launch(agent,name,action)
+    spec=input('题号（如 1,6,20,28-30 或 all）> ').strip()
+    select(spec)
+    action={'1':'run','2':'prepare','3':'grade','4':'check'}[action]
+    return first(agent,name,spec,action)
+
+def maintenance():
+    choice=input('3 DSH 历史补测   4 刷新统一成绩   6 旧版 DEV04 v0.3 > ').strip()
+    if choice=='6':
+        import dev04
+        return dev04.launch()
     if choice in ('3','4'):
         import alignment
         if choice=='4':
@@ -22,32 +48,31 @@ def launch():
         if input('确认数据授权及 API 费用，输入 RUN 开始 > ').strip()=='RUN':
             dsh.run('DeepSeek',alignment.BATCH,ids,'run',args)
         return
-    agent={'1':'DeepSeek','2':'EconHarness'}[choice]
-    action={'1':'check','2':'prepare','3':'run','4':'grade'}[input(
-        '1 环境检查   2 生成题包   3 运行或续跑   4 重新评分 > ').strip()]
+    raise ValueError('维护选项无效')
+
+def first(agent,name,spec,action):
+    from run import PROJECT,root
     if action=='check':
-        if agent=='DeepSeek':
+        if agent=='WorkBuddy':
+            import workbuddy
+            args=workbuddy.preflight()
+        elif agent=='DeepSeek':
             dsh.preflight(agent)
         else:
             econ.preflight()
         return
-    name=input('批次名（英文、数字、短横线、下划线）> ').strip()
-    if not name:
-        raise ValueError('批次名不能为空')
-    from run import PROJECT, root
-    import re
-    if not re.fullmatch('[a-zA-Z0-9_-]+', name):
-        raise ValueError('批次名格式错误')
-    if agent=='EconHarness' and name.lower()=='pilot_v6':
-        raise ValueError('pilot_v6 已作废，只供追溯。')
     archive=PROJECT/'05_Archive/Experiments'/agent/(name+'.zip')
     if archive.exists() and not (root/'exports/Compact'/agent/name).is_dir():
         raise ValueError(f'已归档，请换新批次或先恢复原题包。恢复命令为 python -B 05_Archive/Experiments/restore.py {agent} {name}')
-    ids=select(input('题号（如 1,6,20,28-30 或 all）> ').strip())
+    ids=select(spec)
     print(agent,name,len(ids),'题',','.join(ids),flush=True)
     args=None
     if action=='run':
-        if agent=='DeepSeek':
+        if agent=='WorkBuddy':
+            import workbuddy
+            args=workbuddy.preflight()
+            print('同批续跑会归档并重新计费执行网络失败、中断和超时题。')
+        elif agent=='DeepSeek':
             args=dsh.preflight(agent)
         else:
             econ.preflight()
@@ -55,7 +80,7 @@ def launch():
             print('本机执行 Python，仅有访问审计，无系统级沙箱。工具摘要可能发往云端。')
         if input('确认数据授权及 API 费用，输入 RUN 开始 > ').strip()!='RUN':
             return
-    if agent=='DeepSeek':
+    if agent in ('DeepSeek','WorkBuddy'):
         dsh.run(agent,name,ids,action,args)
     else:
         econ.main(action,ids,name)

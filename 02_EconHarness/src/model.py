@@ -178,6 +178,13 @@ class APIError(Exception):
     status_code = None
 
 
+def connection_reason(exc):
+    names=[]
+    while exc is not None and len(names)<8:
+        names.append(type(exc).__name__+('/'+str(exc.errno) if isinstance(getattr(exc,'errno',None),int) else ''))
+        exc=exc.__cause__ or exc.__context__
+    return ' > '.join(names)
+
 class APIConnectionError(APIError):
     pass
 
@@ -219,10 +226,10 @@ class DeepSeek:
                 response_format={'type':'json_object'},
                 extra_body={'thinking':{'type':'enabled'},'reasoning_effort':'high'},
                 messages=[dict(role='system',content=system),dict(role='user',content=user)])
-        except openai.APITimeoutError:
-            raise APITimeoutError('DeepSeek timeout') from None
-        except openai.APIConnectionError:
-            raise APIConnectionError('DeepSeek connection failed') from None
+        except openai.APITimeoutError as exc:
+            raise APITimeoutError(connection_reason(exc)) from None
+        except openai.APIConnectionError as exc:
+            raise APIConnectionError(connection_reason(exc)) from None
         except openai.APIStatusError as exc:
             raise APIStatusError(exc.status_code) from None
         except (openai.APIError, ValueError):

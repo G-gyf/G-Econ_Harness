@@ -16,18 +16,17 @@ REVIEW = ('请核对交付要求、字段来源、变量定义和未解决的异
 
 
 def request(agent, context, left, log):
-    for attempt in range(3):
+    for attempt,delay in enumerate((2,5,15,30,None)):
         try:
             return agent(context, left())
         except Exception as exc:
             kind = type(exc).__name__
             transient = (kind in ('APIConnectionError','APITimeoutError') or
                          getattr(exc,'status_code',None) in (408,429,500,502,503,504))
-            delay = 2**attempt
-            if (not transient or attempt == 2 or left() <= delay+1 or
+            if (not transient or delay is None or left() <= delay+1 or
                     not isinstance(exc,APIError)):
                 raise
-            log('api_retry', error=kind, delay_s=delay)
+            log('api_retry', error=kind, delay_s=delay, cause=str(exc) if kind in ('APIConnectionError','APITimeoutError') else '')
             time.sleep(delay)
             if left() <= 0:
                 raise

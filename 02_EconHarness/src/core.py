@@ -178,7 +178,7 @@ def drive(root,agent,approve=None):
                     except Exception as error:
                         if isinstance(error,APIError):
                             s['failure_type']='network' if isinstance(error,APIConnectionError) else 'api'
-                            log('request_error',error=type(error).__name__)
+                            log('request_error',error=type(error).__name__,cause=str(error) if isinstance(error,APIConnectionError) else '')
                         raise
                     finally:
                         response=getattr(agent,'last_response',None)

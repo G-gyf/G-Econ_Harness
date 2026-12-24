@@ -138,7 +138,7 @@ cols=list(panel)[3:]
 stats=panel[cols].describe().T
 stats.columns=['count','mean','sd','min','p25','median','p75','max']
 stats.to_csv(p/'stats.csv',index_label='variable')
-add('为比较样本公司规模、负债水平和盈利能力，交付一份公司年度分析数据集及完整描述统计。说明适用范围和潜在样本偏差。','按证券和年末日内连接基本信息、资产表和利润表，以公司ID和年份唯一，不缩尾。金额元，分母须正。rows、firms 报行数和公司数，lev_mean、roa_mean 报等权均值。提交 UTF-8 output/panel.csv，列 firm_id,year,security,assets,debt,profit,lev,roa，证券代码六位，按公司ID字符串、年份升序。资产总计、负债合计、净利润，后两者分别除以期末资产得 lev、roa。另交 output/stats.csv，按上述末五列顺序逐变量统计，列 variable,count,mean,sd,min,p25,median,p75,max，标准差分母 n−1。证据含字典、筛选日志、缺失诊断和复算说明。',dict(rows=len(panel),firms=panel.firm_id.nunique(),lev_mean=panel.lev.mean(),roa_mean=panel.roa.mean()),'完整分析数据交付','键、样本、变量和统计表逐项一致|解释口径选择、偏差与复算路径')
+add('为比较样本公司规模、负债水平和盈利能力，交付一份公司年度分析数据集及完整描述统计。说明适用范围和潜在样本偏差。','按证券和年末日内连接基本信息、资产表和利润表，以公司ID和年份唯一，不缩尾。金额单位为元，panel.csv 中资产总计、负债合计、净利润均保留两位小数，分母须正。rows、firms 报行数和公司数，lev_mean、roa_mean 报等权均值。提交 UTF-8 output/panel.csv，列 firm_id,year,security,assets,debt,profit,lev,roa，证券代码六位，按公司ID字符串、年份升序。资产总计、负债合计、净利润，后两者分别除以期末资产得 lev、roa。另交 output/stats.csv，按上述末五列顺序逐变量统计，列 variable,count,mean,sd,min,p25,median,p75,max，标准差分母 n−1。证据含字典、筛选日志、缺失诊断和复算说明。',dict(rows=len(panel),firms=panel.firm_id.nunique(),lev_mean=panel.lev.mean(),roa_mean=panel.roa.mean()),'完整分析数据交付','键、样本、变量和统计表逐项一致|解释口径选择、偏差与复算路径')
 for no,files in [(99,['keys']),(100,['panel','stats'])]:
  tasks[key(no)]['outputs']['tables']=['output/'+f+'.csv' for f in files]
 assert len(tasks)==100

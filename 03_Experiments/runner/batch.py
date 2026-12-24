@@ -30,6 +30,13 @@ def command(label):
 def summarize(home):
     records=[get(f) for f in sorted((f for f in home.glob('Q*.json') if f.stem[1:].isdigit()),key=lambda f:int(f.stem[1:]))]
     cols=['id','status','execution','grade','seconds','budget','late','model','effort','trace','requests','inputTokens','cacheReadTokens','outputTokens','totalTokens','reasoningTokens','calls','tool_s','max_s','slowest','failures','web','trace_version','open_calls','repeat_commands','excel_hints','flagged_s','tool_union_s','shell_s','unattributed_s','late_calls','answer_seen_s','evidence_seen_s','trace_error','grade_error','format','wrong','missing','error','folder','review','checked','constraints','open_fields']
+    if home.parent.name=='WorkBuddy':
+        cols.extend(['credits','uncachedInputTokens','tokenSource','wbAudit','retries','cli_version'])
+        archived=[get(f) for f in (home/'attempts').glob('*/*/Q*.json')]
+        attempts=[r for r in records+archived if 'started' in r]
+        known=[r['credits'] for r in attempts if isinstance(r.get('credits'),(float,int))]
+        save(home/'wb_totals.json',dict(attempts=len(attempts),archived=len(archived),
+             knownCredits=round(sum(known),6),missingCredits=len(attempts)-len(known)))
     if any('protocol_errors' in r for r in records):
         cols.extend(['failure_type','protocol_errors','code_errors','recoveries','protocol_s','scope_checks','first_code_ok','code_runs','model_s','first_candidate_s','after_candidate_s','recovery_round','recovery_path','excel_reads','excel_hits','repeated_reads','setup_s','script_s'])
     elif any('failure_type' in r for r in records):

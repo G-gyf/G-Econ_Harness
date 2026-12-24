@@ -4504,7 +4504,7 @@
     "id": "Q100",
     "pack": "F",
     "question": "为比较样本公司规模、负债水平和盈利能力，交付一份公司年度分析数据集及完整描述统计。说明适用范围和潜在样本偏差。",
-    "deliver": "按证券和年末日内连接基本信息、资产表和利润表，以公司ID和年份唯一，不缩尾。金额元，分母须正。rows、firms 报行数和公司数，lev_mean、roa_mean 报等权均值。提交 UTF-8 output/panel.csv，列 firm_id,year,security,assets,debt,profit,lev,roa，证券代码六位，按公司ID字符串、年份升序。资产总计、负债合计、净利润，后两者分别除以期末资产得 lev、roa。另交 output/stats.csv，按上述末五列顺序逐变量统计，列 variable,count,mean,sd,min,p25,median,p75,max，标准差分母 n−1。证据含字典、筛选日志、缺失诊断和复算说明。",
+    "deliver": "按证券和年末日内连接基本信息、资产表和利润表，以公司ID和年份唯一，不缩尾。金额单位为元，panel.csv 中资产总计、负债合计、净利润均保留两位小数，分母须正。rows、firms 报行数和公司数，lev_mean、roa_mean 报等权均值。提交 UTF-8 output/panel.csv，列 firm_id,year,security,assets,debt,profit,lev,roa，证券代码六位，按公司ID字符串、年份升序。资产总计、负债合计、净利润，后两者分别除以期末资产得 lev、roa。另交 output/stats.csv，按上述末五列顺序逐变量统计，列 variable,count,mean,sd,min,p25,median,p75,max，标准差分母 n−1。证据含字典、筛选日志、缺失诊断和复算说明。",
     "scope": "2015—2025 年，财务数据取12月31日合并报表，基本信息取同日快照，统计单位为公司年度。",
     "rules": [
       "分位点按升序从0计，在(n−1)p处线性插值。",
