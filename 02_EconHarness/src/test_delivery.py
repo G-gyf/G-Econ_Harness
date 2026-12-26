@@ -161,7 +161,7 @@ class DeliveryTests(unittest.TestCase):
         agent=self.fake_agent(timeout)
         with patch('completion.time.sleep') as sleep, self.assertRaises(model.APITimeoutError):
             completion.request(agent,{},lambda:60,lambda *a,**kw:None)
-        self.assertEqual(sleep.call_count,2)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list],[2,5,15,30])
         agent=self.fake_agent(lambda req:httpx.Response(401,text='private'))
         with patch('completion.time.sleep') as sleep,self.assertRaises(model.APIStatusError) as ctx:
             completion.request(agent,{},lambda:60,lambda *a,**kw:None)

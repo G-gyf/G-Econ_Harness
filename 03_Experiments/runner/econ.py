@@ -20,7 +20,7 @@ def check(k):
 
 def recovery(home,r):
     """Locate the newest intact snapshot. Never replace output or promote it to passed."""
-    if r.get('failure_type')!='network':
+    if r.get('failure_type')!='network' and r.get('execution') not in ('failed','interrupted','timeout'):
         return
     base=home/(r['id']+'.candidates')
     for n in reversed(r.get('candidate_rounds',[])):
@@ -32,11 +32,15 @@ def recovery(home,r):
             if item['round']!=n or not {'analysis.py','answer.json','evidence.md'}<=hashes.keys():
                 continue
             folder=base/str(n)
+            if (folder.is_symlink() or set(p.name for p in folder.iterdir())!=set(hashes)):
+                continue
             if not all(Path(k).name==k and not (folder/k).is_symlink()
                        and (folder/k).is_file() and digest(folder/k)==v for k,v in hashes.items()):
                 continue
             r['recovery_round']=n
             r['recovery_path']=str(folder)
+            r['recovery_status']='needs_review'
+            r['recovery_review']=item.get('review',{})
             return
         except (OSError,KeyError,ValueError,TypeError):
             continue
@@ -106,7 +110,9 @@ def metrics(d,home,r):
         r['failure_type']=state['failure_type']
     recovery(home,r)
     if r.get('recovery_round'):
-        print('网络中断，保留待复核候选',r['recovery_round'],r['recovery_path'],flush=True)
+        r['recovery_pending']=(state.get('recovery') or {}).get('pending') or (
+            (state.get('completion_review') or {}).get('issues') or state.get('status'))
+        print('运行未完成，保留待复核候选',r['recovery_round'],r['recovery_path'],flush=True)
     from usage_cost import summarize_usage
     r.update(summarize_usage(usage,r['model']))
     lineage=state.get('lineage',[])
@@ -142,6 +148,7 @@ def launch(path,home,r,smoke=False):
         cwd=Path(tmp)
         shutil.copytree(path,cwd/'task',ignore=shutil.ignore_patterns('output'))
         (cwd/'private-test.txt').write_text('private')
+        if 'delivery_start' in r:r['delivery_start']=time.time()
         start=time.monotonic()
         proc=subprocess.Popen([sys.executable,'-B','-X','utf8',str(worker),'smoke' if smoke else 'run',str(r['budget'])],
                               cwd=cwd,env=dict(os.environ,ECON_PROGRESS="1"),stderr=subprocess.PIPE)
@@ -170,7 +177,8 @@ def launch(path,home,r,smoke=False):
         for d in (cwd/'runs').glob('*'):
             for src in (d/'output').iterdir():
                 if src.is_file() and not src.is_symlink() and src.resolve().parent==(d/'output').resolve():
-                    shutil.copyfile(src,path/'output'/src.name)
+                    copy=shutil.copy2 if 'delivery_start' in r else shutil.copyfile
+                    copy(src,path/'output'/src.name)
             metrics(d,home,r)
             if r['execution']=='failed':
                 state=get(d/'state.json')
@@ -184,7 +192,7 @@ def preflight():
     import openai,pandas,pyarrow,openpyxl
     if not os.getenv('DEEPSEEK_API_KEY'):
         raise RuntimeError('未检测到 DEEPSEEK_API_KEY')
-    print(f'OpenAI Python SDK {openai.__version__}、数据依赖和 DeepSeek 密钥已就绪，尚未调用模型。')
+    print(f'OpenAI SDK {openai.__version__} · 环境就绪')
 
 def main(action,ids,name=None):
     global folder,reports

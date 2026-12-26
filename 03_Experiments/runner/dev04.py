@@ -39,9 +39,11 @@ def invoke(agent,args,k,temp,log,record):
     else:
         if agent=='WorkBuddy':
             import workbuddy
-            rc=workbuddy.execute(args,temp,log,k,record['budget'],headless.PROMPT)
+            rc=workbuddy.execute(args,temp,log,k,record['budget'],headless.PROMPT,
+                                 delivery_record=record if 'delivery_start' in record else None)
         else:
             record['started']=time.time()
+            if 'delivery_start' in record:record['delivery_start']=record['started']
             try:rc=headless.execute(args,temp,log,k,record['budget'])
             finally:
                 record['seconds']=time.time()-record['started']
@@ -81,10 +83,11 @@ def check():
             assert read(d/'inputs.json')==files(d/'data')
             print(k,'OK')
 def launch():
-    action=input('DEV04 v0.3 闭卷开发集 | 1 离线检查  2 导出单题包  3 启动新批次  4 离线查看评分 > ').strip()
+    import menu_ui as ui
+    action=ui.ask('DEV04 v0.3',{'1':'离线检查','2':'导出题包','3':'新建批次','4':'查看成绩'})
     if action=='1':return check()
     if action not in ('2','3','4'):raise ValueError('操作无效')
-    agent='manual' if action=='2' else {'1':'DeepSeek','2':'EconHarness','3':'WorkBuddy'}[input('1 DSH  2 EconHarness  3 WorkBuddy > ').strip()]
+    agent='manual' if action=='2' else ui.MODELS[ui.ask('选择模型',{i:ui.label(a) for i,a in ui.MODELS.items()})]
     name=input('批次名 > ').strip()
     if not re.fullmatch('[A-Za-z0-9_-]{1,60}',name):raise ValueError('批次名无效')
     home=results/agent/name
@@ -105,8 +108,8 @@ def launch():
     import headless,econ,workbuddy
     check()
     args={'DeepSeek':lambda:headless.preflight('DeepSeek'),'WorkBuddy':workbuddy.preflight,'EconHarness':econ.preflight}[agent]()
-    print(agent,ids,'每题上限2400秒。独立临时目录，非系统沙箱。请确认数据授权、模型费用和闭卷环境。')
-    if input('输入 RUN 启动 > ').strip()!='RUN':return
+    print(ui.label(agent),ui.ids(ids),'每题 2400 秒，无系统沙箱。')
+    if not ui.run_prompt():return
     home.mkdir(parents=True)
     put(home/'batch.json',dict(agent=agent,ids=ids,hashes={f.name:sha(f) for f in [Path(__file__),private/'manifest.json',private/'references.json',private/'score_v3.py']}))
     for k in ids:

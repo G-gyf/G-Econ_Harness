@@ -11,6 +11,14 @@ def tool(fn):
 import completion
 import delivery
 import quality
+import field_registry
+import task_contract
+import result_export
+import auto_audit
+import research_policy
+tool(research_policy.audit_identity)
+tool(research_policy.audit_winsor)
+tool(research_policy.audit_common_sample)
 import research,schemes,samples,pipeline
 import data_tools as dt
 from model import ProtocolError,system_prompt,APIError,APIConnectionError
@@ -83,7 +91,9 @@ def start(src,base,agent,mode='M0',seconds=1200,required_keys=None,replay=False,
     root=prepare(src,base)
     if workspace:
         workspace['previous_fields']=schemes.previous_fields(project,scheme,read(root/'inputs.json'))
-    config=dict(version='H1.7.2.1',workspace=workspace,contract=contract or {},allow_samples=allow_samples,model=getattr(agent,'model','scripted'),
+    task_text=(root/'TASK.md').read_text('utf8')
+    config=dict(version='H1.8.4-dev',workspace=workspace,contract=contract or {},allow_samples=allow_samples,model=getattr(agent,'model','scripted'),
+        public_checks=task_contract.compile_public(task_text,read(root/'task.json')),policies=research_policy.match(task_text),
         mode=mode,seconds=seconds,required_keys=required_keys,replay=replay,
         source={p.name:digest(p) for p in Path(__file__).parent.glob('*.py')},
         task_hash=signature([digest(root/x) for x in ['TASK.md','task.json','inputs.json']]))
@@ -140,10 +150,30 @@ def drive(root,agent,approve=None):
     allowed['inspect_result']=inspect_result
     import units
     notes=quality.registry(root)
+    bindings=field_registry.Registry(root,s,notes)
+    allowed['verify_fields']=lambda root,**args: bindings.verify(**args)
+    allowed['verify_fields'].__doc__=bindings.verify.__doc__
+    def read_fact(root,key,revision=None):
+        """按 recorded_facts 的 key 查询本次运行记录，可选 revision。submitted 为模型声明，不能视为独立核实。"""
+        row=next((v for v in reversed(s.get('auto_history',[])) if v['key']==key and
+                  (revision is None or v['revision']==revision)),None)
+        if row is None:
+            raise ValueError('unknown fact or revision')
+        return dict(fact=row)
+    allowed['read_fact']=read_fact
     task_text=(root/'TASK.md').read_text('utf8')
     fixed=dict(dictionary_matches=quality.matches(notes,task_text),dictionary_hints=quality.hints(notes),contract=cfg.get('contract',{}),task=task_text,submission=delivery.normalize(read(root/'task.json')['submission']),
         files=list(read(root/'inputs.json'))[:50],tools={k:v.__doc__ for k,v in allowed.items()},mode=cfg['mode'])
     hints=(cfg.get('workspace') or {}).get('previous_fields')
+    if cfg.get('public_checks'):
+        fixed['submission']['public_checks']=cfg['public_checks']
+        if cfg['public_checks'].get('named_results'):
+            fixed['result_export']=('优先在程序直接调用 export_result(answer, results, evidence, tables, out="output")，无需导入，'
+                '自动内嵌到复算程序。answer 是其余答案字段，results 是同次计算的具名标量字典，evidence 是依据文本，'
+                'tables 为 CSV 文件名到 DataFrame 或具名行列表的映射。另写依赖清单。严禁猜测数组顺序。'
+                '公共任务编号由导出器补齐，已有编号冲突先复核。原值按公开代码 raw 声明，已定义口径仅填代码，解释放 detail。')
+    if cfg.get('policies'):
+        fixed['policies']=cfg['policies']
     if hints:
         fixed['previous_observed_fields']=hints
     policy=completion.source_policy(task_text)
@@ -151,6 +181,8 @@ def drive(root,agent,approve=None):
         fixed['export_hint']='计算表避免统一有效位格式，保留全精度并回读。'
     if fixed['dictionary_matches']:
         fixed['dictionary_note']='候选为文件、字段、标签，按原字典与实际表头核对。'
+    if notes:
+        fixed['field_policy']='计算前按表批量调用 verify_fields，覆盖使用和申报的全部字典字段（含键）。concept 填研究所需原始概念，不照抄猜测列名。若冲突先改取列，动态取列也要核实。可用 execute_plan 批量登记。'
     if policy:
         fixed['source_policy']=policy
     hints=units.hints(notes,task=task_text)
@@ -159,7 +191,15 @@ def drive(root,agent,approve=None):
         fixed['unit_note']='按字典核实原始数量级和目标单位，在依据中列明倍率，避免重复换算。'
     try:
         while left()>0 and s['status']=='running':
+            if s.get('auto_memory'):
+                fixed['recorded_facts']=[(key,v['revision'],v['origin']) for key,v in
+                                         list(s['auto_memory'].items())[-12:]]
+            if bindings.active:
+                fixed['field_mappings']=[(v['file'],v['sheet'],v['code'],v['label'],v['concept'])
+                    for v in list(bindings.active.values())[-24:]]
             t=time.monotonic()
+            causes=[]
+            history_entry=None
             try:
                 approved=pending is not None
                 if pending is None:
@@ -170,8 +210,11 @@ def drive(root,agent,approve=None):
                     try:
                         a=completion.request(agent,dict(fixed,last_trial=s.get('last_trial'),candidate_rounds=s.get('candidate_rounds',[])[-12:],completion_review=s.get('completion_review'),protocol_retry=s.get('protocol_streak',0),computed=dict(list(s.get('computed',{}).items())[-8:]),datasets={n:r["rows"] for n,r in pipeline.registry(root).items()},research=research.context(s),observations=dt.summary(s),history=s.get('history',[]),program_ready=s['valid_program'],plan=s['plan'],stage=s['stage'],recent=s['recent'],remaining_s=int(left())),left,log)
                         s['protocol_streak']=0
+                        fixed.pop('repair_action',None)
                     except ProtocolError as error:
                         s['protocol_streak']=s.get('protocol_streak',0)+1
+                        fixed['repair_action']=dict(error=str(error)[:240],position=error.pos,
+                            instruction='上一动作未执行。仅重发修正后的单个动作，不重复已成功的步骤。')
                         if getattr(agent,'last_response',None) is not None:
                             agent.last_response.update(error=str(error),position=error.pos)
                         raise
@@ -216,6 +259,7 @@ def drive(root,agent,approve=None):
                     updates=research.changes(s,a)
                 history=s.setdefault('history',[])
                 history.append(dict(action=kind,tool=a.get('tool'),args=a.get('args'),steps=a.get('steps')))
+                history_entry=history[-1]
                 del history[:-8]
                 log('action',kind=kind,id=signature(a))
                 if kind=='run_code':
@@ -224,6 +268,9 @@ def drive(root,agent,approve=None):
                     fixed['progress_hint']=''
                     if signature(a['code']) in previous:
                         fixed['progress_hint']='已重复执行相同程序。检查历史结果，优先修复具体问题。'
+                    if (s.get('completion_review') or {}).get('ready') and not a.get('reason') and (
+                            previous and previous[-1]==signature(a['code'])):
+                        raise ValueError('候选已就绪，重复程序没有新证据。请 finish 或说明复算依据。')
                     previous.append(signature(a['code']))
                     if s.get('candidate_rounds'):
                         fixed['progress_hint']+='已有候选。优先 inspect_result 查看代码，只有具体口径或交付问题才需重算。'
@@ -234,12 +281,18 @@ def drive(root,agent,approve=None):
                         raise ValueError('submit successful complete program first')
                     t=time.monotonic()
                     answer=validate(root,cfg,fixed['submission'])
+                    bindings.check_output(root/'output')
+                    if any(x['result']['level']=='FAIL' for x in s['lineage'][-1].get('automatic_checks',[])):
+                        raise ValueError('自动复核发现与所报处理矛盾，核对自动检查后修订程序或声明。')
                     warnings,conflicts=quality.inspect(root/'output')
                     if conflicts:
                         raise ValueError('交付矛盾 '+str(conflicts[:3]))
+                    if not (s.get('completion_review') or {}).get('ready') or s.get('candidate',{}).get('round')!=s.get('last_trial'):
+                        raise ValueError('当前版本未通过候选验收，修订或恢复已核验候选。')
                     if catalog(root/'output')!=s['lineage'][-1]['artifacts']:
                         raise ValueError('output changed after execution')
-                    samples.gate(root,s,cfg.get('contract',{}))
+                    # Revalidate against the live files without duplicating the candidate audit.
+                    samples.gate(root,dict(s,member_checks=[]),cfg.get('contract',{}))
                     if getattr(agent,'independent_review',False) and 'independent_review' not in s:
                         import independent_review
                         if independent_review.check(agent,root,s,fixed,notes,left,log):
@@ -251,6 +304,10 @@ def drive(root,agent,approve=None):
                         execute(copy,(root/'output/analysis.py').read_text('utf8'),max(.01,left()))
                         if delivery.inspect(copy/'output',fixed['submission'])!=answer:
                             raise ValueError('replay mismatch')
+                        replay_files=catalog(copy/'output')
+                        for name,sha in s['candidate']['artifacts'].items():
+                            if name.lower().endswith('.csv') and replay_files.get(name)!=sha:
+                                raise ValueError('replay table mismatch '+name)
                     log('validation',duration=time.monotonic()-t,replay=cfg['replay'])
                     save(root/'artifacts.json',catalog(root/'output'))
                     if left()<=0:
@@ -303,14 +360,20 @@ def drive(root,agent,approve=None):
                             elif kind=='run_code':
                                 s['valid_program']=False
                                 s['completion_review']=None
+                                bindings.before_code(a['code'])
+                                auto_audit.check_dependencies(s,a.get('datasets',[]),pipeline.registry(root))
                                 trial=root/('trial-'+str(s['rounds']))
                                 phase=time.monotonic()
                                 shutil.copytree(root/'data',trial/'data')
                                 copied=time.monotonic()
-                                runtime,portable=pipeline.program(root,a)
+                                code=result_export.embed(a['code'],cfg.get('public_checks',{}),notes)
+                                runtime,portable=pipeline.program(root,dict(a,code=code))
                                 prepared=time.monotonic()
                                 result.update(execute(trial,runtime,max(.01,left())))
+                                if '_split_declared_codes(assets=' in runtime:
+                                    log('declaration_check',kind='explicit_codes')
                                 executed=time.monotonic()
+                                bindings.check_output(trial/'output')
                                 result['round']=s['rounds']
                                 if s.get('candidate_rounds'):
                                     result['available_candidates']=s['candidate_rounds'][-3:]
@@ -329,39 +392,95 @@ def drive(root,agent,approve=None):
                                     log('quality',level='BLOCK' if conflicts else 'WARN',reason=str(result['review'][:3]))
                                 research.apply(s,updates,approved)
                                 delta=research.snapshot(root,s)
+                                auto_audit.remember(s,'artifacts',s['lineage'][-1]['artifacts'],'controller')
+                                s['lineage'][-1]['datasets']={n:pipeline.registry(root)[n]['sha256'] for n in a.get('datasets',[])}
                                 report=completion.review(root,s,fixed['submission'],notes,warnings,conflicts,a.get('reason'))
+                                if report and report.get('ready'):
+                                    answer=read(root/'output/answer.json')
+                                    first_check=len(s.get('automatic_checks',[]))
+                                    try:
+                                        checks=auto_audit.candidate(root,s,answer,cfg)
+                                    except (ValueError,KeyError,TypeError,OSError,IndexError) as error:
+                                        auto_audit.record(s,'incomplete',dict(level='WARN',
+                                            reason='自动核验未完成 '+str(error)[:160]))
+                                        checks=s['automatic_checks'][first_check:]
+                                    s['lineage'][-1]['automatic_checks']=checks
+                                    if checks:
+                                        report['automatic_checks']=[(x['check'],x['result']['level']) for x in checks]
+                                        report['audit_details']=[x for x in checks if x['result']['level'] in ('WARN','FAIL')][:4]
+                                        if report['audit_details']:
+                                            report['instruction']='核对自动检查证据，不能按警告直接删行；必要时修正并复算。'
+                                        if any(x['result']['level']=='FAIL' for x in checks):
+                                            report['ready']=False
+                                            report['issues'].append('实际明细与声明处理不符')
+                                    advice=task_contract.definition_hints(task_text,answer)
+                                    advice+=research_policy.review(cfg.get('policies',{}),answer,
+                                        (root/'output/evidence.md').read_text('utf8'))
+                                    if advice:
+                                        report['policy_review']=advice
+                                        s['lineage'][-1]['policy_review']=advice
+                                    if report['ready'] and cfg.get('contract'):
+                                        try:
+                                            samples.gate(root,s,cfg['contract'])
+                                        except (ValueError,KeyError,OSError) as exc:
+                                            report['ready']=False
+                                            report['issues'].append(str(exc)[:200])
+                                    completion.commit_candidate(root,s,report)
                                 s['completion_review']=report
                                 if not report and not s.get('candidate_rounds'):
                                     fixed['progress_hint']+='复用已有输出。若仅缺少核验，在交付程序中一并验证；有疑点只查具体缺口。'
                                 if report:
                                     if report.get('ready'):
-                                        fixed['progress_hint']='已有完整候选。只有发现具体问题才复查或改写。'
+                                        fixed['progress_hint']=('先复核检查提示，确认合理可保留并说明。'
+                                            if report.get('policy_review') or report.get('audit_details') else '已有完整候选。只有发现具体问题才复查或改写。')
                                     log('completion_review',**{k:v for k,v in report.items() if k!='round'})
-                                s['lineage'][-1]['datasets']={n:pipeline.registry(root)[n]['sha256'] for n in a.get('datasets',[])}
                                 if delta:
                                     result['output_row_changes']=delta
                                 s.update(valid_program=True,last_trial=s['rounds'])
                                 log('code_timing',copy_s=copied-phase,prepare_s=prepared-copied,
                                     execute_s=executed-prepared,post_s=time.monotonic()-executed)
+                                if report and report.get('ready'):
+                                    s['unresolved']={}
+                                elif report and report.get('issues'):
+                                    # Keep the trial inspectable and patchable, but count
+                                    # unresolved delivery failures even when Python exited 0.
+                                    raise ValueError('交付验收未过 '+str(report['issues'][0]))
                             elif kind in ('call_tool','execute_plan'):
+                                bindings.before_tool(step['tool'],step.get('args',{}))
+                                args=step.get('args',{})
+                                refs=[args[k] for k in ('source','left','right','reference')
+                                      if isinstance(args.get(k),str)]
+                                if refs:
+                                    auto_audit.check_dependencies(s,refs,pipeline.registry(root))
                                 result.update(allowed[step['tool']](root,**step.get('args',{})))
                                 if step['tool']=='inspect_result':
                                     s['inspection_count']=s.get('inspection_count',0)+1
                                     if s['inspection_count']>=2:
                                         result['hint']='可用 query 直查关键行，part=evidence 读证据。无具体疑点请 finish，避免逐页重读。'
+                                    if (s.get('completion_review') or {}).get('ready'):
+                                        inspected=s.setdefault('inspection_results',{})
+                                        key=signature([s['last_trial'],{k:v for k,v in result.items() if k!='hint'}])
+                                        inspected[key]=inspected.get(key,0)+1
+                                        if inspected[key]>=3:
+                                            raise ValueError('重复检查未产生新证据。请 finish 或针对具体问题修正。')
                                 if 'computed' in result:
                                     s.setdefault('computed',{})[result['dataset']]=result['computed']
                                 if 'dataset' in result:
                                     s['valid_program']=False
                                     s['completion_review']=None
+                                    auto_audit.after_tool(root,s,step,result)
                                 dt.remember(s,step,result)
                                 research.observe(s,step,result)
-                                if step['tool'] in ('check_keys','compare_samples'):
+                                if step['tool'] in ('check_keys','compare_samples','audit_identity','audit_common_sample','audit_winsor'):
                                     s.setdefault('member_checks',[]).append(dict(round=s['rounds'],rule=step,result=result))
                             else:
                                 raise ValueError('unknown action')
                         except Exception as exc:
                             result=dict(level='FAIL',error=type(exc).__name__,message=str(exc)[:600])
+                            # Ignore changing program text, traceback line numbers and step IDs.
+                            detail=str(exc).strip().splitlines()
+                            reason=detail[-1].strip() if detail else result['error']
+                            causes.append((step.get('tool',kind),result['error'],reason[:500]))
                         results[name]=result
                         log('step',tool=step.get('tool',kind),id=name,duration=time.monotonic()-t,
                             level=result['level'],repeat=result.get('repeat',False),cache_hit=result.get('cache_hit'),error=result.get('error'))
@@ -369,19 +488,30 @@ def drive(root,agent,approve=None):
                     if any(r['level']=='FAIL' for r in results.values()):
                         raise ValueError('step failed')
             except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as exc:
-                key=signature([locals().get('a'),str(exc)])
+                causes=causes or [((a or {}).get('action'),type(exc).__name__,str(exc)[:500])]
+                key=signature([cfg['task_hash'],sorted(causes,key=str)])
                 s['failures'][key]=s['failures'].get(key,0)+1
+                # Only a change in relevant bindings or a ready candidate
+                # starts a fresh attempt. Unrelated probes cannot reset the counter.
+                relevant=[(k,signature(v)) for k,v in bindings.active.items()
+                          if any(v['file'] in msg and v['code'] in msg for _,_,msg in causes)]
+                attempt=signature([key,sorted(relevant)])
+                active=s.setdefault('unresolved',{})
+                active[attempt]=active.get(attempt,0)+1
                 s['recent']=(s['recent']+[dict(level='FAIL',message=str(exc)[:500])])[-10:]
                 log('failure',fingerprint=key,error=type(exc).__name__,reason=str(exc)[:160] if isinstance(exc,ProtocolError) else 'action failed',
+                    causes=causes,attempts=active[attempt],
                     category='protocol' if isinstance(exc,ProtocolError) else 'execution',
                     position=getattr(exc,'pos',None))
                 if isinstance(exc,ProtocolError):
                     if s['protocol_streak']>=3:
                         s.update(status='stalled',failure_type='protocol')
-                elif s['failures'][key]>=3:
-                    s['status']='stalled'
-            if a is not None and s.get('history'):
-                s['history'][-1]['result']=s['recent']
+                elif active[attempt]>=3:
+                    s.update(status='stalled',failure_type='repeated_error',unresolved_cause=causes)
+                elif active[attempt]==2:
+                    s['recent'].append(dict(level='WARN',message='同一原因已失败两次。只修复所列缺口，或恢复通过核验的候选。',causes=causes))
+            if history_entry is not None:
+                history_entry['result']=s['recent']
             persist()
         if left()<=0 and s['status']=='running':
             s['status']='timeout'
@@ -389,6 +519,10 @@ def drive(root,agent,approve=None):
         s.update(status='error',error=type(exc).__name__)
         raise
     finally:
+        if s['status'] not in ('checked','running','paused') and s.get('candidate_rounds'):
+            s['recovery']=completion.recovery(root,s)
+            if s['recovery']:
+                log('candidate_preserved',base=s['recovery']['round'],status='needs_review')
         persist()
         log('stop',status=s['status'])
     return root

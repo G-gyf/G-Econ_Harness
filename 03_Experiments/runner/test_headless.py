@@ -1,8 +1,9 @@
 import sys,tempfile,shutil,contextlib,io
 from pathlib import Path
 import headless as h
+from unittest.mock import patch
 
-with tempfile.TemporaryDirectory() as t,contextlib.redirect_stdout(io.StringIO()):
+with tempfile.TemporaryDirectory() as t,contextlib.redirect_stdout(io.StringIO()),patch.multiple(h,root=h.root,p=h.p):
     root=Path(t)
     h.root=root
     shutil.copyfile(h.p/'hashes.json',root/'hashes.json')

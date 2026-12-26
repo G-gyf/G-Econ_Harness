@@ -43,7 +43,16 @@ def _matches(value, spec):
     if kind == 'array':
         if not isinstance(value, list) or not all(_matches(v, spec.get('items', {})) for v in value):
             return False
+        if len(value)<spec.get('minItems',0) or len(value)>spec.get('maxItems',len(value)):
+            return False
         return not spec.get('uniqueItems') or len(set(json.dumps(v, sort_keys=True) for v in value)) == len(value)
+    if kind=='object' or (kind is None and 'properties' in spec):
+        if not isinstance(value,dict) or set(spec.get('required',[]))-value.keys():
+            return False
+        props=spec.get('properties',{})
+        if spec.get('additionalProperties') is False and value.keys()-props.keys():
+            return False
+        return all(_matches(value[k],props[k]) for k in value.keys() & props.keys())
     if kind == 'string':
         return isinstance(value, str) and len(value.strip()) >= max(1, spec.get('minLength', 1))
     types = {'integer': (int,), 'number': (int, float), 'boolean': (bool,), 'object': (dict,)}
@@ -107,4 +116,7 @@ def inspect(out, submission):
                 issues.append(str(exc))
     if issues:
         raise ValueError('，'.join(issues[:5]))
+    if submission.get('public_checks'):
+        import task_contract
+        task_contract.check_public(answer,out,submission['public_checks'])
     return answer

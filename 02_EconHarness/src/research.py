@@ -94,7 +94,9 @@ def observed_fields(out,labels):
 
 def export(root,state):
     save(root/'research.json',{k:state.get(k,[]) for k in
-        ('revisions','observed_tables','lineage','approvals','member_checks','registry_audit')} | {'current':state.get('research',{}),'computed':state.get('computed',{})})
+        ('revisions','observed_tables','lineage','approvals','member_checks','registry_audit','field_audit',
+         'automatic_checks','auto_history')} | {'current':state.get('research',{}),'computed':state.get('computed',{}),
+         'field_registry':state.get('field_registry',{}),'auto_memory':state.get('auto_memory',{})})
 
 
 

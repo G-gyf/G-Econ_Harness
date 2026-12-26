@@ -1,0 +1,10 @@
+# Preserve byte-for-byte Course8 fingerprints on checkout.
+/01_Benchmark/route_a/modules8/*.py -text
+/01_Benchmark/route_a/modules8/public/*.md -text
+/03_Experiments/runner/course8_*.py -text
+/03_Experiments/runner/modules_runner.py -text
+/03_Experiments/runner/unified_menu.py -text
+/03_Experiments/runner/dev04.py -text
+/03_Experiments/runner/menu_ui.py -text
+/03_Experiments/reports/Course8_v28_freeze/*.py -text
+/启动测评.cmd -text

@@ -42,8 +42,11 @@ def source(root, state, action):
 
 def expand(root, state, action):
     if action['action']=='restore_code':
-        if action.get('base') not in state.get('candidate_rounds',[]):
+        n=action.get('base')
+        if type(n) is not int or n not in state.get('candidate_rounds',[]):
             raise ValueError('restore_code requires a recorded candidate base')
+        if not intact(root,state,n):
+            raise ValueError('candidate changed or missing')
         return dict(action,action='run_code',code=source(root,state,action),datasets=[])
     if action['action'] != 'patch_code':
         return action
@@ -335,12 +338,46 @@ def review(root,state,submission,notes,warnings,conflicts,reason=None):
             brief['verify']=brief.get('verify','')+' 本次未写明修订理由，请在 finish 的 reason 补充实际依据。'
         if state.get('lineage'):
             state['lineage'][-1]['candidate_revision']=comparison
-    state['candidate']=item
-    state.setdefault('candidate_rounds',[]).append(state['rounds'])
+    brief['_pending_candidate']=item
+    return brief
+
+
+def commit_candidate(root,state,brief):
+    """Publish the snapshot only after all hard checks, including automated audit."""
+    item=brief.pop('_pending_candidate',None)
+    if not item or not brief.get('ready'):
+        return
+    if item['artifacts']!=catalog(root/f"trial-{state['rounds']}"/'output'):
+        raise ValueError('candidate changed before checkpoint')
+    item['review']={k:brief[k] for k in ('warnings','automatic_checks','policy_review','issues') if k in brief}
     manifest=root/f"candidate-{state['rounds']}.json"
     save(manifest.with_suffix('.tmp'),item)
     manifest.with_suffix('.tmp').replace(manifest)
-    return brief
+    state['candidate']=item
+    state.setdefault('candidate_rounds',[]).append(state['rounds'])
+
+
+def intact(root,state,n):
+    try:
+        item=read(root/f'candidate-{n}.json')
+        entry=next(x for x in state['lineage'] if x['round']==n)
+        out=root/f'trial-{n}'/'output'
+        return (item['round']==n and not out.is_symlink()
+                and not any(p.is_symlink() for p in out.rglob('*'))
+                and item['artifacts']==entry['artifacts']==catalog(out))
+    except (OSError,KeyError,TypeError,ValueError,StopIteration):
+        return False
+
+
+def recovery(root,state):
+    """Expose a verified fallback for inspection. Never promote a stopped run."""
+    for n in reversed(state.get('candidate_rounds',[])):
+        if intact(root,state,n):
+            item=read(root/f'candidate-{n}.json')
+            return dict(round=n,path=f'trial-{n}/output',status='needs_review',
+                        stopped=state['status'],review=item.get('review',{}),
+                        pending=state.get('unresolved_cause') or state.get('reason') or
+                            (state.get('completion_review') or {}).get('issues',[]))
 
 
 def finish_reason(root,state,reason):

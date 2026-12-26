@@ -19,14 +19,14 @@ def cli(tool):
 def preflight(tool):
     args=cli(tool)
     probe=args
-    print('正在检查',*probe,flush=True)
+    print('检查 DSH 命令…',flush=True)
     result=subprocess.run(probe+['--help'],capture_output=True,timeout=45)
     if result.returncode:
         print(result.stderr.decode('utf8','replace')[:750])
-        raise RuntimeError('CLI 帮助检查失败，尚未提交题目。')
+        raise RuntimeError('DSH 命令检查失败')
     if tool=='DeepSeek' and not os.environ.get('DEEPSEEK_API_KEY'):
-        print('当前进程没有 DEEPSEEK_API_KEY。如使用其他凭据来源，请确认 headless 配置。')
-    print('命令可用。帮助检查不代表账号、模型或文件权限可用。')
+        print('未检测到 DEEPSEEK_API_KEY，请核对 DSH 凭据。')
+    print('DSH 命令可用')
     return args
 
 def execute(args,folder,home,k,timeout):
@@ -37,7 +37,7 @@ def execute(args,folder,home,k,timeout):
         save(home/(k+'.before.json'),[v.name for v in base.iterdir() if v.is_dir()])
     except OSError:pass
     with log.open('xb') as fp:
-        print('正在执行',k,'本地输出日志',log,flush=True)
+        print(k,'DSH 运行中',flush=True)
         proc=subprocess.Popen(args+[PROMPT],cwd=folder,stdin=subprocess.DEVNULL,stdout=fp)
         start=time.time()
         deadline=start+timeout

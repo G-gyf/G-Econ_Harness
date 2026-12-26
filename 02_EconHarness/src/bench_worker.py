@@ -38,6 +38,12 @@ def guarded_child():
             from excel_cache import fast_dimensions
             fast_dimensions()
     ready=time.perf_counter()
+    # The worker's "child" argument is not part of the submitted program's CLI.
+    sys.argv=[str(script)]
+    import re
+    if all(re.search(rb'''add_argument\s*\([^)]*?['"]'''+flag+rb'''['"]''',source)
+           for flag in (b'--data',b'--out')):
+        sys.argv.extend(['--data','data','--out','output'])
     try:
         exec(compile(source,str(script),'exec'),dict(__name__='__main__',__file__=str(script)))
     finally:

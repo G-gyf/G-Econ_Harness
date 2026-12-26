@@ -54,6 +54,32 @@ def _empty_dsml_tail(obj,tail):
         return False
 
 
+def _stage_tail(obj,tail):
+    """Recover a complete metadata pair, never discard approval information."""
+    import ast,re
+    if not isinstance(obj,dict) or obj.get('action')!='run_code' or {'stage','major'} & obj.keys():
+        return None
+    if not isinstance(obj.get('code'),str):
+        return None
+    sep='</｜｜DSML｜｜ parameter>\n<｜｜DSML｜｜ parameter name='
+    tail=tail.replace('\r\n','\n')
+    if not tail.startswith(sep) or not tail.endswith(DSML_END):
+        return None
+    body=tail[len(sep):-len(DSML_END)]
+    pair=re.fullmatch(r'"stage" string="true">([\w.-]{1,64})'+re.escape(sep)+
+                      r'"major" string="false">(true|false)',body)
+    if not pair:
+        pair=re.fullmatch(r'"stage":"([\w.-]{1,64})","major":(true|false)\}',body)
+    if not pair:
+        return None
+    try:
+        if not ast.parse(obj['code']).body:
+            return None
+    except (ValueError,SyntaxError,RecursionError,OverflowError):
+        return None
+    return dict(stage=pair[1],major=pair[2]=='true')
+
+
 def parse_action(text,diagnostic=None):
     import re
     raw=text or ''
@@ -79,7 +105,12 @@ def parse_action(text,diagnostic=None):
                 tail=tail[n:].strip()
             if diagnostic is not None:
                 diagnostic['cleanup']='duplicate_action'
-        if tail and _empty_dsml_tail(obj,tail):
+        metadata=_stage_tail(obj,tail) if tail else None
+        if metadata:
+            obj.update(metadata)
+            if diagnostic is not None:
+                diagnostic['cleanup']='stage_metadata'
+        elif tail and _empty_dsml_tail(obj,tail):
             if diagnostic is not None:
                 diagnostic['cleanup']='dsml_empty_params'
         elif tail:
@@ -91,6 +122,20 @@ def parse_action(text,diagnostic=None):
         raise ProtocolError('Invalid JSON: '+e.msg+'. Return exactly ONE JSON object, no Markdown or extra actions. Escape newlines in code.',offset+e.pos) from e
     if not isinstance(obj,dict) or obj.get('action') not in ('call_tool','execute_plan','run_code','patch_code','restore_code','finish','update_plan','request_approval','report_blocker'):
         raise ProtocolError('Expected one JSON object with valid action')
+    if 'major' in obj and type(obj['major']) is not bool:
+        raise ProtocolError('major must be a JSON boolean')
+    if 'stage' in obj and (not isinstance(obj['stage'],str) or not obj['stage'].strip()):
+        raise ProtocolError('stage must be a nonempty string')
+    if obj['action']=='run_code' and (not isinstance(obj.get('code'),str) or not obj['code'].strip()):
+        raise ProtocolError('run_code requires a complete nonempty code string')
+    if obj['action'] in ('execute_plan','call_tool'):
+        steps=obj.get('steps') if obj['action']=='execute_plan' else [obj]
+        if not isinstance(steps,list) or not steps:
+            raise ProtocolError('execute_plan requires a nonempty steps array')
+        for i,step in enumerate(steps):
+            if (not isinstance(step,dict) or not isinstance(step.get('tool'),str)
+                    or not step['tool'].strip() or not isinstance(step.get('args',{}),dict)):
+                raise ProtocolError(f'Step {i} needs a tool name and args object')
     return obj
 
 def system_prompt(actions=True,retry=0):
@@ -107,7 +152,7 @@ def system_prompt(actions=True,retry=0):
         '仅查表头用 headers(file,可选 sheet、offset)，多表可合并一次请求。行数用 profile，缺失率用 fields。'
         '复用 history、recent、observations 中已核实的结果，只补会影响结论的信息。'
         '表头、字典与实际取值可在计算程序中一并核验。依据足够时直接完成计算、验证与交付，避免逐步打印大表。'
-        '自主选方法，无专用工具可自行编程。直接返回 {"action":"run_code","code":"完整 Python"}，不能作为工具名。'
+        '自主选方法，无专用工具可自行编程。将阶段和重大标记置于代码前，如 {"action":"run_code","stage":"main","major":false,"code":"完整 Python"}，不能作为工具名。'
         '每次在新目录执行，读取 data，同一计算生成 output/answer.json 和 output/evidence.md，系统保存 output/analysis.py。'
         '证据区分字典与取数文件，列出关键假设、验证结果、局限和未验证项。核对币种、单位、倍率，复查零样本和异常连接。'
         '历史运算核对目标和来源的样本、频率与日期，按题意执行，扩展范围须有依据。'
