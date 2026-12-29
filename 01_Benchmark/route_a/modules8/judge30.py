@@ -1,4 +1,6 @@
 """Static Course8 B grading for the two final development batches."""
+from contextvars import ContextVar
+provisional_source=ContextVar("course8_source_review",default=None)
 import market27
 import json,math
 from pathlib import Path
@@ -83,7 +85,7 @@ def assess(k,p):
         alt=choice=='indicator'
     need=required(n,alt)
     if market27.active(n) and n!=30:need["TRD_Mnth.csv"].extend(market27.FIELDS[n])
-    if set(src)-set(need) and any(not set(v)<=src.get(f,set()) for f,v in need.items()):raise ValueError('其他来源需核对')
+    if provisional_source.get()!=(k,p.resolve()) and set(src)-set(need) and any(not set(v)<=src.get(f,set()) for f,v in need.items()):raise ValueError('其他来源需核对')
     ops=[r for r in rows(a,'operations') if r.get('type')=='outliers']
     if len(ops)>1:raise ValueError('多种极值方案需核对')
     op=ops[0] if ops else {}

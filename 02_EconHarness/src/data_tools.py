@@ -1,8 +1,18 @@
+import table_io
+from conversation import start_row
 import json,hashlib
-from project import digest
+from project import digest, Path
 
+
+from research_inputs import logical, expected_hash
 
 def source(root,file):
+    if (root/'references.json').is_file():
+        import research_inputs
+        refs=research_inputs.refs_for(root)
+        key=Path(file).as_posix()
+        if key not in refs:key=key.removeprefix('data/')
+        if key in refs:return research_inputs.access(root,key)
     folder=(root/'data').resolve()
     path=(folder/file).resolve()
     if not path.exists() and isinstance(file,str) and file.startswith(('data/', 'data'+chr(92))):
@@ -12,7 +22,7 @@ def source(root,file):
     return path
 
 def headers(root,file,sheet=0,offset=0,encoding="utf-8-sig"):
-    """file (.xlsx/.csv/.tsv or .txt field dictionary), optional sheet index/name and offset. Fast first-row names, no full table or sample."""
+    """file (.xlsx/.csv/.tsv or .txt field dictionary), optional sheet index/name and offset. 字段及推断类型。start 是首条数据所在行（从 1 开始），自写代码跳过字段名后的说明行；不返回样本。"""
     if type(offset)!=int or offset<0 or type(sheet) not in (int,str):
         raise ValueError('invalid offset or sheet')
     path=source(root,file)
@@ -23,15 +33,10 @@ def headers(root,file,sheet=0,offset=0,encoding="utf-8-sig"):
             names=[m.group(1) for line in stream if (m:=re.match(r'^\s*(\w+)\s*\[',line))]
         if names:
             return dict(kind='dictionary',fields=names[offset:offset+40],field_count=len(names),cache_hit=False)
-    if ext in ('.csv','.tsv'):
-        import pandas as pd
-        if sheet!=0:
-            raise ValueError('text tables have no sheets')
-        cols=list(pd.read_csv(path,nrows=0,sep=',' if ext=='.csv' else chr(9),encoding=encoding).columns)
-        return dict(sheets=[],column_count=len(cols),columns=cols[offset:offset+40],cache_hit=False)
-    if ext!='.xlsx':
-        raise ValueError('headers expects a table. For field notes use dictionary_matches or read the text directly.')
-    key=hashlib.sha256(json.dumps([digest(path),sheet,'header-v1']).encode()).hexdigest()
+    if ext not in table_io.FORMATS:
+        raise ValueError('headers expects a table or a field dictionary')
+    start=start_row(root,path,sheet)
+    key=hashlib.sha256(json.dumps([digest(path),ext,sheet,encoding,start,'layout-v2']).encode()).hexdigest()
     cache=root/'cache'
     cache.mkdir(exist_ok=True)
     dest=cache/(key+'.json')
@@ -39,13 +44,16 @@ def headers(root,file,sheet=0,offset=0,encoding="utf-8-sig"):
     if hit:
         info=json.loads(dest.read_text('utf8'))
     else:
-        import pandas as pd
-        with pd.ExcelFile(path,engine='openpyxl') as book:
-            frame=book.parse(sheet_name=sheet,nrows=0)
-            info=dict(sheets=book.sheet_names[:20],columns=list(map(str,frame.columns)))
-        dest.write_text(json.dumps(info),'utf8')
+        raw,names=table_io._read(path,sheet,256+start,encoding)
+        df=table_io.interpret(raw,ext=='.parquet',start)
+        info=dict(sheets=names[:20],columns=list(df.columns),**df.attrs['layout'])
+        dest.write_text(json.dumps(info,ensure_ascii=False),'utf8')
     cols=info['columns']
-    return dict(sheets=info['sheets'],column_count=len(cols),columns=cols[offset:offset+40],cache_hit=hit)
+    if (root/'references.json').is_file():
+        import research_inputs
+        research_inputs.observe_header(root,path,sheet,cols,info['start'])
+    return dict(sheets=info['sheets'],column_count=len(cols),columns=cols[offset:offset+40],
+                start=info['start'],meta=info['meta'][offset:offset+40],cache_hit=hit)
 
 
 def sheets(root,file):
@@ -56,39 +64,44 @@ def sheets(root,file):
 
 def frame(root,file,sheet=0,encoding='utf-8-sig'):
     import pandas as pd
+    if isinstance(file,table_io.Selection):
+        return table_io.frame(file.path,sheet,file.start,file.version),False
     p=source(root,file)
     ext=p.suffix.lower()
-    key=hashlib.sha256(json.dumps([digest(p),ext,sheet,encoding,'v1']).encode()).hexdigest()
+    sha=digest(p)
+    start=start_row(root,p,sheet)
+    key=hashlib.sha256(json.dumps([str(file),sha,ext,sheet,encoding,start,'layout-v2']).encode()).hexdigest()
     cache=root/'cache'
     cache.mkdir(exist_ok=True)
     dest=cache/(key[:32]+'.parquet')
-    if dest.exists():
+    layout=dest.with_suffix('.layout.json')
+    if dest.exists() and layout.exists():
         try:
-            return pd.read_parquet(dest),True
-        except Exception:
+            df=pd.read_parquet(dest)
+            df.attrs['layout']=json.loads(layout.read_text('utf8'))['layout']
+            return df,True
+        except (OSError,ValueError,KeyError):
             pass
-    if ext in ('.csv','.tsv','.txt'):
-        df=pd.read_csv(p,sep=',' if ext=='.csv' else '\t',encoding=encoding,
-                       dtype='string',keep_default_na=False,na_values=[''])
-    elif ext=='.xlsx':
-        df=pd.read_excel(p,sheet_name=sheet,dtype='string',keep_default_na=False,na_values=[''])
-    elif ext=='.parquet':
-        df=pd.read_parquet(p)
-    else:
-        raise ValueError('unsupported profile format')
-    df.columns=df.columns.map(str)
+    raw,_=table_io._read(p,sheet,None,encoding)
+    df=table_io.interpret(raw,ext=='.parquet',start)
+    if digest(p)!=sha:
+        raise ValueError('读取期间数据已变化')
     try:
         df.to_parquet(dest,index=False)
+        layout.write_text(json.dumps(dict(file=str(file),sheet=sheet,sha256=sha,encoding=encoding,
+            rows=len(df),layout=df.attrs['layout']),ensure_ascii=False),'utf8')
     except OSError:
         pass
     return df,False
 
 def profile(root,file,sheet=0,encoding='utf-8-sig',offset=0):
-    """file, optional sheet name or index, encoding, column offset. CSV/XLSX/TSV/Parquet."""
+    """file, optional sheet name or index, encoding, column offset. CSV/XLSX/TSV/Parquet. start 为首条数据行（1 起算），meta 为推断信息。"""
     if type(offset)!=int or offset<0:
         raise ValueError('invalid offset')
     df,hit=frame(root,file,sheet,encoding)
-    return dict(rows=len(df),columns=list(df.columns[offset:offset+40]),column_count=len(df.columns),cache_hit=hit)
+    layout=df.attrs['layout']
+    return dict(rows=len(df),columns=list(df.columns[offset:offset+40]),column_count=len(df.columns),
+                start=layout['start'],meta=layout['meta'][offset:offset+40],cache_hit=hit)
 
 def fields(root,file,columns,sheet=0,encoding='utf-8-sig'):
     """file, columns (1-10 names), optional sheet, encoding. Empty cells only count as missing."""
@@ -98,6 +111,9 @@ def fields(root,file,columns,sheet=0,encoding='utf-8-sig'):
     df,hit=frame(root,file,sheet,encoding)
     result={}
     for name in columns:
+        if name not in df:
+            result[name]=dict(error='找不到该列')
+            continue
         x=df[name].dropna()
         result[name]=dict(nonempty=len(x),missing=len(df)-len(x),unique=int(x.nunique()),
             numeric_parseable=int(pd.to_numeric(x,errors='coerce').notna().sum()))
@@ -120,7 +136,7 @@ def remember(s,step,result):
     facts=s.setdefault('observations',{})
     seen=key in facts
     facts.pop(key,None)
-    facts[key]={k:v for k,v in result.items() if k not in ('cache_hit','level')}
+    facts[key]={k:v for k,v in result.items() if k not in ('cache_hit','level','meta')}
     if seen:
         result['repeat']=True
 

@@ -1,7 +1,6 @@
 """Run-local field bindings. Only the controller reads labels and commits mappings."""
 import ast
-import csv
-import itertools
+import table_io
 import json
 import re
 from pathlib import Path
@@ -12,22 +11,13 @@ import quality
 from project import digest
 
 
-def _header(path, sheet, encoding):
-    if path.suffix.lower() == '.xlsx':
-        from openpyxl import load_workbook
-        book = load_workbook(path, read_only=True, data_only=True)
-        try:
-            ws = book.worksheets[sheet] if type(sheet) is int else book[sheet]
-            rows = list(ws.iter_rows(max_row=3, values_only=True))
-        finally:
-            book.close()
-    else:
-        if sheet != 0 or path.suffix.lower() not in ('.csv', '.tsv'):
-            raise ValueError('expected XLSX/CSV/TSV and valid sheet')
-        with path.open(encoding=encoding, newline='') as stream:
-            rows = list(itertools.islice(csv.reader(
-                stream, delimiter='\t' if path.suffix.lower()=='.tsv' else ','), 3))
-    return [[str(v).strip() if v is not None else '' for v in row] for row in rows]
+def _header(path,sheet,encoding,start=0):
+    raw,_=table_io._read(path,sheet,3,encoding)
+    if path.suffix.lower()=='.parquet':
+        return [list(map(str,raw.columns))]
+    # Keep original names so duplicate field codes still fail verification.
+    return [[table_io.text(v) for v in row] for row in
+            raw.iloc[:min(start or 4,table_io._detect(raw))-1].itertuples(index=False,name=None)]
 
 
 def _forms(label):
@@ -63,7 +53,7 @@ class Registry:
         if file not in self.sheet_names:
             from openpyxl import load_workbook
             path=dt.source(self.root,file)
-            if digest(path)!=self.inputs.get(file):
+            if digest(path)!=dt.expected_hash(self.root,file,self.inputs):
                 raise ValueError('输入版本已变化 '+file)
             book=load_workbook(path,read_only=True,data_only=True)
             try:
@@ -77,35 +67,34 @@ class Registry:
             return sheet
         raise ValueError(f'工作表不存在 {file} {sheet!r}')
 
+    def _dictionary(self,file):
+        default=Path(file).with_suffix('.txt').as_posix()
+        extended=default[:-4]+'[DES][xlsx].txt'
+        return extended if default not in self.notes and extended in self.notes else default
+
     def _table(self, file, sheet=0, encoding='utf-8-sig'):
         path = dt.source(self.root, file)
-        file = path.relative_to((self.root/'data').resolve()).as_posix()
+        file = dt.logical(self.root,path)
         sheet = self._sheet(file,sheet)
         key = (file, sheet, encoding)
-        note = Path(file).with_suffix('.txt').as_posix()
+        note = self._dictionary(file)
         fields = self.notes.get(note, {})
         for name in [file] + ([note] if fields else []):
-            if digest(dt.source(self.root, name)) != self.inputs.get(name):
+            if digest(dt.source(self.root, name)) != dt.expected_hash(self.root,name,self.inputs):
                 raise ValueError('输入版本已变化，请重新建立字段映射 '+name)
         if key not in self.headers:
-            rows = _header(path, sheet, encoding)
+            rows = _header(path, sheet, encoding,dt.start_row(self.root,path,sheet))
             if not rows:
                 raise ValueError('empty table')
             codes = rows[0]
             labels = {k:v['label'] for k,v in fields.items() if k in codes}
-            # Only recognize a second header when independently anchored.
             extra = dict(zip(codes, rows[1])) if len(rows)>1 else {}
-            matched = sum(bool(v) and labels.get(k)==v for k,v in extra.items())
             units = dict(zip(codes, rows[2])) if len(rows)>2 else {}
-            multi = matched >= 2 or ('没有单位' in units.values() and
-                    any(re.search('[一-龥]', v) for v in extra.values()))
-            if not multi:
-                extra, units = {}, {}
             for code,label in extra.items():
                 if label:
                     labels.setdefault(code,label)
-            self.headers[key] = (file, codes, labels, extra, units, self.inputs[file],
-                                 self.inputs.get(note))
+            self.headers[key] = (file, codes, labels, extra, units, dt.expected_hash(self.root,file,self.inputs),
+                                 dt.expected_hash(self.root,note,self.inputs))
         return self.headers[key]
 
     def verify(self, file, bindings, sheet=0, encoding='utf-8-sig'):
@@ -160,7 +149,7 @@ class Registry:
         if file.startswith(('data/','data\\')):
             file=file[5:]
         file=Path(file).as_posix()
-        note = Path(file).with_suffix('.txt').as_posix()
+        note = self._dictionary(file)
         fields = self.notes.get(note,{})
         missing = []
         used=tokens.intersection(fields)
@@ -170,11 +159,11 @@ class Registry:
             return
         sheet=self._sheet(file,sheet)
         for name in (file,note):
-            if digest(dt.source(self.root,name))!=self.inputs.get(name):
+            if digest(dt.source(self.root,name))!=dt.expected_hash(self.root,name,self.inputs):
                 raise ValueError('字段来源已变化 '+name)
         for code in sorted(used):
             row = self.active.get(json.dumps([file,sheet,code],ensure_ascii=False))
-            if not row or row['source_hash']!=self.inputs.get(file) or row['dictionary_hash']!=self.inputs.get(note):
+            if not row or row['source_hash']!=dt.expected_hash(self.root,file,self.inputs) or row['dictionary_hash']!=dt.expected_hash(self.root,note,self.inputs):
                 missing.append([code,fields[code]['label']])
         if missing:
             raise ValueError(f'先调用 verify_fields 核对 {file} sheet={sheet} 仅补缺少字段 {missing[:10]}')
@@ -266,7 +255,7 @@ class Registry:
             rec=tables[name]
             if rec['operation']=='load_dataset':
                 p=rec['parameters']
-                f=dt.source(self.root,p['file']).relative_to((self.root/'data').resolve()).as_posix()
+                f=dt.logical(self.root,dt.source(self.root,p['file']))
                 self._require(f,tokens,p.get('sheet',0),direct=True)
             for parent in rec['parents']:
                 visit(parent)

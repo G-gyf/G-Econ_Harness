@@ -349,7 +349,7 @@ def commit_candidate(root,state,brief):
         return
     if item['artifacts']!=catalog(root/f"trial-{state['rounds']}"/'output'):
         raise ValueError('candidate changed before checkpoint')
-    item['review']={k:brief[k] for k in ('warnings','automatic_checks','policy_review','issues') if k in brief}
+    item['review']={k:brief[k] for k in ('warnings','automatic_checks','policy_review','decision_review','issues','must_address') if k in brief}
     manifest=root/f"candidate-{state['rounds']}.json"
     save(manifest.with_suffix('.tmp'),item)
     manifest.with_suffix('.tmp').replace(manifest)

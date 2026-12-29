@@ -1,4 +1,4 @@
-"""Course8 batch resume. Archive network-failed or interrupted tasks, then continue the batch.
+"""Course8 batch resume. Archive network-failed tasks, then continue the batch.
 
 Reset rules mirror econ_resume: archive to attempts/<id>/<NNN>, never delete.
 Never archive running tasks or submitted answers. Retry only on explicit selection.
@@ -11,6 +11,7 @@ import modules_runner as m
 import menu_ui as ui
 import course8_increment as inc
 import course8_versions as versions
+from course8_versions import atomic_put as atomic_summary
 
 RESULTS=m.RESULTS
 
@@ -40,12 +41,13 @@ def frozen(home):
 
 def reason(k,rec,d):
     ex=rec.get('execution')
-    if ex=='running' or (d/'output'/'answer.json').exists():return None
+    if ex in ('running','completed') or (d/'output'/'answer.json').exists():return None
     if rec.get('failure_type')=='network':return 'network'
-    if ex in ('interrupted','timeout'):return ex
-    if ex in ('failed','error','no_answer'):
-        return ex if ex=='no_answer' else ex+'_no_answer'
     return None
+
+def failed_without_delivery(rec):
+    return (rec.get('execution') in ('timeout','failed','error','no_answer')
+            and rec.get('failure_type') not in ('network','api','infrastructure','grading_error'))
 
 def accepted_delivery(k,folder,rec):
     if rec.get('execution') not in m.delivery.CHECK_DELIVERY or not (folder/'objective.json').is_file():
@@ -113,13 +115,14 @@ def start(agent,name):
             print('暂不运行',ui.ids(k for k,_ in plan['blocked']))
             if any(state=='running' for _,state in plan['blocked']):return
         if versions.needs_update(batch,m.hashes(agent)):
-            print('评分规则已更新。操作 5 可原批复评，确认补测时也会先归档并更新旧分。')
+            print('评分版本或指纹不一致，不能跨版本续跑。请先用操作 5 复评。')
+            return
         if not plan['reset'] and not plan['run']:
             print('无待运行题目')
             return
         retry=False
         if plan['reset']:
-            choice=ui.ask('续跑范围',{'1':'重试无卷题并继续','2':'仅未启动题','3':'仅重试无卷题'})
+            choice=ui.ask('续跑范围',{'1':'重试网络故障题并继续','2':'仅未启动题','3':'仅重试网络故障题'})
             if not choice:return
             if choice not in ('1','2','3'):raise ValueError('续跑选项无效')
             retry='only' if choice=='3' else choice=='1'
@@ -153,6 +156,7 @@ def resume(agent,name,retry=True,expected=None,*,confirmed=False):
 
 def execute(home,batch,todo,retries,plan,*,confirmed=False):
     agent=batch['agent']
+    check_scoring(home,batch)
     if set(todo)&set(batch.get('inherited',{})):raise ValueError('继承题不可重复执行')
     if not confirmed:
         print('本次运行',ui.ids(todo),'· 每题 2400 秒')
@@ -160,9 +164,6 @@ def execute(home,batch,todo,retries,plan,*,confirmed=False):
         if not ui.run_prompt():return
     if plan is not None:
         if status(agent,home.name)[1:]!=(batch,plan):raise ValueError('批次状态已改变，请重新查看')
-        if versions.needs_update(batch,m.hashes(agent)):
-            batch=versions.update(home,batch,display=False)
-            if status(agent,home.name)[1:]!=(batch,plan):raise ValueError('复评后计划变化，请重新选择')
     if plan is None:
         if m.hashes(agent)!=batch['hashes']:raise ValueError('题包或代码已变化')
         home.mkdir(parents=True,exist_ok=False)
@@ -174,11 +175,23 @@ def execute(home,batch,todo,retries,plan,*,confirmed=False):
         return run_tasks(home,batch,todo,retries)
 
 
+def check_scoring(home,batch):
+    expected=batch.get('scoring',{}).get('version') or batch.get('version')
+    if expected!=m.VERSION or versions.needs_update(batch,m.hashes(batch['agent'])):
+        raise ValueError('评分版本或指纹不一致，不能跨版本续跑，原成绩保持不变')
+    for k in batch['ids']:
+        op=home/k/'objective.json'
+        if op.is_file():
+            score=m.read(op)
+            if (score.get('version') or score.get('subtotal') is not None) and score.get('version')!=expected:
+                raise ValueError(k+' 评分版本与批次不一致，不能续跑')
+
 def run_tasks(home,batch,todo,retries):
     import headless,workbuddy,econ
     agent=batch['agent']
     frozen=m.hashes(agent)
     versions.check(batch,frozen)
+    check_scoring(home,batch)
     if versions.needs_update(batch,frozen):raise ValueError('评分规则已变化，请重新进入')
     args={'DeepSeek':lambda:headless.preflight('DeepSeek'),'WorkBuddy':workbuddy.preflight,'EconHarness':econ.preflight}[agent]()
     if agent=='EconHarness':m.network_check()
@@ -228,7 +241,26 @@ DELIVERED={'timeout':'按时交付·超时','failed':'按时交付·异常退出
 STATES={'completed':'完成','timeout':'超时','not_started':'未启动','no_answer':'无答卷',
         'interrupted':'中断','running':'运行中','failed':'失败','error':'异常','review':'待核'}
 
-def report(home,batch,save=True,regrade=False,snapshot=None,display=True):
+TAGS={'limited':'执行限分','needs_review':'诊断待复核','minor':'轻微异常',
+      'sensitivity':'样本敏感','derived':'派生列差异','grading_error':'评分失败'}
+
+def audit_info(score):
+    info=score.get('process') or {}
+    prior=info.get('gate291') or {}
+    gate=info.get('gate292') or {}
+    columns=gate.get('columns',{})
+    limits={**prior.get('limits',{}),**gate.get('limits',{})}
+    sample=prior.get('sensitivity',{})
+    return dict(limited=bool(limits),limits=limits,columns=columns,
+                needs_review=bool(gate.get('needs_review') or score.get('status')=='review'
+                                  or (not gate and 'unresolved_input' in prior.get('review',[]))),
+                minor=any(v.get('level')=='minor' for v in columns.values()),
+                sensitivity='sample_sensitivity' in prior.get('review',[]),
+                sign_flips=sample.get('sign_flips',[]),partial=sample.get('partial',False),
+                derived=any((info.get('derived') or {}).values()),
+                grading_error=score.get('status')=='scoring_error')
+
+def report(home,batch,save=True,regrade=False,snapshot=None,display=True,*,engine=None):
     import course8_review
     if snapshot is not None and regrade:raise ValueError('不可在复核中覆盖原卷')
     inc.verify(home,batch)
@@ -249,7 +281,7 @@ def report(home,batch,save=True,regrade=False,snapshot=None,display=True):
         try:
             rec=m.read(rp) if rp.exists() else {}
             if regrade and (folder/'output/answer.json').is_file() and rec.get('execution')!='running':
-                score=m.regrade_saved(k,folder/'output',rec)
+                score=m.regrade_saved(k,folder/'output',rec,engine=engine)
                 put(dest/(k+'.json'),score)
             else:
                 score=course8_review.effective(home,k,op) if op.exists() and not regrade else {}
@@ -272,6 +304,10 @@ def report(home,batch,save=True,regrade=False,snapshot=None,display=True):
                  seconds=rec.get('elapsed_s'),objective_pct=pct,format=score.get('format_score'),
                  failure=rec.get('failure_type'),pending=score.get('pending'),missing=score.get('missing'),
                  detail=score.get('detail') or rec.get('detail'))
+        zero=not eligible and failed_without_delivery(rec) and grade not in ('review','grading_error','scoring_error')
+        if zero:
+            pct=0.0
+            row.update(objective_pct=pct,grading='execution_zero')
         n=int(k[1:])
         row.update(eligible=eligible,delivery=delivery or None,diagnostics=score.get('diagnostics',[]),
                    inherited=k in batch.get('inherited',{}),lineage=rec.get('lineage',[]))
@@ -284,6 +320,7 @@ def report(home,batch,save=True,regrade=False,snapshot=None,display=True):
         row['task_form']=score.get('task_form')
         row['upstream']=score.get('process',{}).get('upstream')
         row['parts']=score.get('points',{})
+        row['audit']=audit_info(score)
         row['review_decision']=score.get('review_decision')
         row['provisional_pct']=None
         if (eligible and grade=='review' and score.get('process',{}).get('submission_hash')
@@ -301,36 +338,53 @@ def report(home,batch,save=True,regrade=False,snapshot=None,display=True):
                        .replace('全期资格不符，存在缺年或多余年份','面板年份不全')
                        .replace('关键变量全列与参考不符','整列不符') for s in issue]
             if state in m.delivery.CHECK_DELIVERY and not timely and delivery:issue=[delivery.get('reason') or '未核实按时交付']
-            print(f"  {k}  {label}  {value:>6}  {status}",ui.ids(issue) if issue else '')
+            tags=' '.join(title for key,title in TAGS.items() if row['audit'][key])
+            print(f"  {k}  {label}  {value:>6}  {status}",tags,ui.ids(issue) if issue else '')
     valid=[r['objective_pct'] for r in rows if r['objective_pct'] is not None]
-    versions={r['version'] for r in rows if r['objective_pct'] is not None}
-    avg=sum(valid)/len(valid) if valid and len(versions)==1 else None
+    versions={r['version'] for r in rows if r['objective_pct'] is not None and r['eligible']}
+    avg=sum(valid)/len(valid) if valid and len(versions)<=1 else None
     overall=avg if len(valid)==len(rows) else None
     waiting=[r for r in rows if r['eligible'] and r['provisional_pct'] is not None]
-    snapshot_versions=versions|{r['version'] for r in waiting}
+    snapshot_versions=versions|{r['version'] for r in waiting}|{
+        r['version'] for r in rows if r['version'] is not None}
+    expected=engine.VERSION if engine else (m.VERSION if regrade else
+              None if snapshot is not None else batch.get('scoring',{}).get('version'))
+    mismatch=any(not v or (expected and v!=expected) for v in snapshot_versions) or len(snapshot_versions)>1
+    if mismatch:
+        avg=overall=None
+        if display:print('评分版本不一致，已禁用批次和模块均分')
     provisional=valid+[r['provisional_pct'] for r in waiting]
-    trial_mean=sum(provisional)/len(provisional) if provisional and len(snapshot_versions)==1 else None
+    trial_mean=sum(provisional)/len(provisional) if provisional and not mismatch else None
     if waiting:overall=None
     if display:
         print('─'*48)
         print(f"客观折百  {ui.number(avg)}  ·  已计分 {len(valid)}/{len(rows)}  ·  继承 {len(batch.get('inherited',{}))} 题")
         if waiting:print('含待核试算',ui.number(trial_mean))
-        if snapshot_versions:print('评分版本',ui.ids(sorted(snapshot_versions)))
+        if snapshot_versions:print('评分版本',ui.ids(sorted(v or '未知' for v in snapshot_versions)))
     modules={}
-    if len(versions)==1:
+    if len(versions)==1 and not mismatch:
         for i in range(1,9):
             values=[r['objective_pct'] for r in rows if r['module']==i and r['objective_pct'] is not None]
             if values:modules[i]=dict(n=len(values),mean=sum(values)/len(values))
+    delivered=[r['objective_pct'] for r in rows if r['eligible'] and r['objective_pct'] is not None]
+    zeros=[r['id'] for r in rows if r['grading']=='execution_zero']
+    success_mean=sum(delivered)/len(delivered) if delivered and not mismatch else None
+    if display and zeros:print('未交付计零',ui.ids(zeros),'已交付计分均分',ui.number(success_mean))
     retry=[r['id'] for r in rows if r['retryable']]
-    review=[r['id'] for r in rows if r['execution']!='not_started' and not r['retryable']
+    review=[r['id'] for r in rows if r['execution']!='not_started' and not r['retryable'] and r['grading']!='execution_zero'
             and (not r['eligible'] or r['grading']!='draft' or r['pending'])]
     if display and retry:print('可重试',ui.ids(retry))
     if display and review:print('待核查',ui.ids(review))
+    audit={key:[r['id'] for r in rows if r['audit'][key]] for key in TAGS}
+    if display:
+        for key,title in TAGS.items():
+            if audit[key]:print(title,len(audit[key]),'题',ui.ids(audit[key]))
     if save:
         summary=dest/('reviewed_summary.json' if snapshot is not None else 'summary.json')
-        put(summary,dict(agent=batch['agent'],batch=home.name,execution_version=batch.get('version'),
-            scoring_version=batch.get('scoring',{}).get('version') or (next(iter(snapshot_versions)) if len(snapshot_versions)==1 else None),
-            evaluated=len(valid),planned=len(rows),mean=avg,all_tasks=overall,modules=modules,
+        atomic_summary(summary,dict(agent=batch['agent'],batch=home.name,execution_version=batch.get('version'),
+            scoring_version=None if mismatch else expected or next(iter(snapshot_versions),None),
+            version_conflict=mismatch,audit=audit,audit_counts={k:len(v) for k,v in audit.items()},
+            execution_zeros=zeros,delivered_mean=success_mean,delivered_scored=len(delivered),evaluated=len(valid),planned=len(rows),mean=avg,all_tasks=overall,modules=modules,
             provisional_mean=trial_mean,provisional_count=len(provisional),process_review=[r['id'] for r in waiting],
             execution_counts=Counter(r['execution'] for r in rows),grading_counts=Counter(r['grading'] for r in rows),
             mode=batch.get('mode','standard'),source_batch=batch.get('source_batch'),

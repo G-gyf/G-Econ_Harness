@@ -72,6 +72,22 @@ def definition_checks(notes, task, code, evidence):
 
 def registry(root):
     notes = {}
+    if (root/'references.json').is_file():
+        from pathlib import Path
+        import research_inputs as sources
+        refs=sources.refs_for(root)
+        for name,row in refs.items():
+            if not name.lower().endswith('.txt'):continue
+            stem=re.sub(r'\[DES\]\[xlsx\](?=\.txt$)','',name,flags=re.I)
+            if not any(Path(stem).with_suffix(ext).as_posix() in refs for ext in ('.csv','.xlsx')):continue
+            raw=sources.prefix(row,name,262144)
+            fields={}
+            for line in raw.decode('utf-8-sig',errors='replace').splitlines():
+                match=re.match(r'^\s*(\w+)\s*\[([^\]]+)\]\s*[-—]\s*(.*)',line)
+                if match:
+                    code,label,definition=match.groups()
+                    fields[code]=dict(label=label,definition=definition[:1200])
+            if fields:notes[name]=fields
     for path in sorted((root/'data').rglob('*.txt')):
         if not any(path.with_suffix(ext).is_file() for ext in ('.xlsx', '.csv')):
             continue

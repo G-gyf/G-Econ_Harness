@@ -49,3 +49,27 @@ class Research(unittest.TestCase):
         p=start(self.src,self.base,agent)
         self.assertFalse(read(p/'research.json')['current'])
 
+
+    def test_plan_declarations(self):
+        for tool in ('inventory','unknown'):
+            action=dict(action='execute_plan',steps=[dict(tool=tool,args={})],research=change('x'))
+            p=start(self.src,self.base,scripted([action,dict(action='report_blocker')]))
+            self.assertEqual('variable/X' in read(p/'state.json')['research'],tool=='inventory')
+
+    def test_annual_membership(self):
+        root=self.src
+        name='上市公司基本信息.csv'
+        ref=root/'data'/name
+        ref.write_text('股票代码,上市公司ID,统计截止日期,首次上市日期\n001,99,2012-12-31,2013-01-01\n001,99,2013-12-31,2013-01-01\n','utf8')
+        save(root/'inputs.json',{name:digest(ref)})
+        (root/'output').mkdir()
+        out=root/'output/evidence.csv'
+        out.write_text('year,firm_id\n2012,001\n2013,001\n','utf8')
+        def check(task):
+            return auto_audit.final_membership(root,dict(rounds=1),task,lambda:30)[0]['result']
+        self.assertEqual(check('2012至2013各年末均上市')['rows'],2)
+        self.assertEqual(check('2012至2013各年末均上市')['level'],'FAIL')
+        self.assertEqual(check('身份有效，上一自然年差分')['level'],'WARN')
+        out.write_text('year,firm_id\n2013,001\n','utf8')
+        self.assertEqual(check('身份有效，上一自然年差分')['level'],'PASS')
+        self.assertEqual(auto_audit.final_membership(root,dict(rounds=1),'一般描述统计',lambda:30),[])

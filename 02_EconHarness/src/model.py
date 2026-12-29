@@ -129,6 +129,8 @@ def parse_action(text,diagnostic=None):
     if obj['action']=='run_code' and (not isinstance(obj.get('code'),str) or not obj['code'].strip()):
         raise ProtocolError('run_code requires a complete nonempty code string')
     if obj['action'] in ('execute_plan','call_tool'):
+        from study_flow import normalize
+        obj=normalize(obj)
         steps=obj.get('steps') if obj['action']=='execute_plan' else [obj]
         if not isinstance(steps,list) or not steps:
             raise ProtocolError('execute_plan requires a nonempty steps array')
@@ -156,7 +158,7 @@ def system_prompt(actions=True,retry=0):
         '每次在新目录执行，读取 data，同一计算生成 output/answer.json 和 output/evidence.md，系统保存 output/analysis.py。'
         '证据区分字典与取数文件，列出关键假设、验证结果、局限和未验证项。核对币种、单位、倍率，复查零样本和异常连接。'
         '历史运算核对目标和来源的样本、频率与日期，按题意执行，扩展范围须有依据。'
-        '关键金额、派生变量及重要样本和决策随交付 run_code 或 update_plan 附 research，例如'
+        '关键金额、派生变量及重要样本和决策随 run_code、update_plan 或 execute_plan 顶层附 research（批量工具全部成功才登记），例如'
         '[{"kind":"variable","name":"变量名","definition":"表、字段、字典原名、单位、公式","reason":"选择依据"}]。'
         'kind 可为 variable/sample/decision。名称稳定，仅登记新增或变更项，字段变更同步修订，观察线索不能代替定义。'
         '按 completion_review 复核，ready 仅表示基础检查通过。无具体问题直接 {"action":"finish"}。'
@@ -212,6 +214,9 @@ def action_hints(context):
 def payload(context):
     # Keep the full trace on disk. The most recent result is also sent separately.
     history=context.get('history',[])
+    if 'study_state' in context and len(history)>6:
+        context=dict(context,history=history[-6:],older_steps=len(history)-6)
+        history=context['history']
     if history and context.get('observations'):
         context=dict(context,observations=_unique_observations(context['observations'],history))
     if history and history[-1].get('result')==context.get('recent'):

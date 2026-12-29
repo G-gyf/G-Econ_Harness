@@ -31,7 +31,7 @@ def _statistics(table,method,columns,by,options):
     if method in ('winsorize','trim'):
         if not prob(o['lower'])<prob(o['upper']):
             raise ValueError('lower must be below upper')
-    elif method in ('group_statistics','describe_table'):
+    elif method in ('group_statistics','describe_table','standardize'):
         selected=o.get('metrics',metrics)
         if not isinstance(selected,list) or not selected or len(set(selected))!=len(selected) or not set(selected)<=set(metrics):
             raise ValueError('invalid metrics')
@@ -58,7 +58,7 @@ def _statistics(table,method,columns,by,options):
         raise ValueError('grouping name conflicts with result field')
     groups=data.groupby(by,observed=True,sort=True).indices if by else {():data.index}
     out=data.copy()
-    if method=='winsorize':
+    if method in ('winsorize','standardize'):
         out[columns]=x
     if method=='rank_group':
         prefix=o['variable']
@@ -94,6 +94,13 @@ def _statistics(table,method,columns,by,options):
                 if method=='winsorize' and len(z):
                     out.loc[v.index,c]=v.clip(lo,hi)
                 audit.append(dict(rec,lower=lo,upper=hi,affected=int(flags.sum()),valid=len(z)))
+            elif method=='standardize':
+                mean=finite(z.mean()) if len(z) else None
+                sd=finite(z.std(ddof=o['ddof'])) if len(z)>o['ddof'] else None
+                scores=(v-mean)/sd if sd and z.nunique()>1 else v*float('nan')
+                out.loc[v.index,c]=scores
+                changed.loc[v.index[v.notna() & v.ne(scores)]]=True
+                audit.append(dict(rec,valid=len(z),mean=mean,sd=sd,undefined=int(scores.isna().sum()-v.isna().sum())))
             elif method=='rank_group':
                 cuts=[point(v,i/n) for i in range(1,n)]
                 if len(z):
@@ -112,7 +119,7 @@ def _statistics(table,method,columns,by,options):
                 records.append(dict(rec,**{m:vals[m]() for m in selected}))
     if method=='trim':
         out=out.loc[~changed].reset_index(drop=True)
-    elif method not in ('winsorize','rank_group'):
+    elif method not in ('winsorize','standardize','rank_group'):
         if not records:
             raise ValueError('no groups')
         out=pd.DataFrame(records)

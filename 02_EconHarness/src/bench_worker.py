@@ -7,12 +7,21 @@ def guarded_child():
     started=time.perf_counter()
     trial=Path.cwd().resolve()
     base=trial.parent
+    sources=json.loads(sys.stdin.buffer.read()) if 'refs' in sys.argv[2:] else {}
+    registered={Path(p).resolve():name for name,p in sources.items()}
+    opened=set()
+    if sources:
+        import research_reader
+    plan=trial/'tmp'/'observe.json'
+    observe=trial.name.startswith('trial-') and plan.is_file()
+    if observe:
+        import runtime_observer
     trusted=[Path(sys.base_prefix).resolve(),Path(sys.prefix).resolve()]
     trusted.extend(Path(p).resolve() for p in sys.path if p and 'site-packages' in p)
     def guard(event,args):
         if event.startswith(('socket.connect','socket.getaddrinfo','subprocess.Popen','os.system','os.spawn','os.exec','os.startfile','os.symlink','os.link')):
             raise PermissionError('blocked '+event)
-        if event not in ('open','os.listdir','os.scandir','os.chdir','os.remove','os.rename','os.rmdir','os.mkdir','os.truncate'):
+        if event not in ('open','os.listdir','os.scandir','os.chdir','os.remove','os.rename','os.rmdir','os.mkdir','os.truncate','os.chmod','os.utime'):
             return
         for raw in args[:2 if event=='os.rename' else 1]:
             if raw is None or isinstance(raw,int):
@@ -21,6 +30,11 @@ def guarded_child():
             write=event not in ('open','os.listdir','os.scandir','os.chdir')
             if event=='open':
                 write=bool(args[2] & (os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND))
+            if path in registered:
+                if event=='open' and not write:
+                    opened.add(registered[path])
+                    continue
+                raise PermissionError('研究来源只读')
             if path.is_relative_to(trial/'output') or path.is_relative_to(trial/'tmp'):
                 continue
             if not write and (path.is_relative_to(trial) or path.is_relative_to(base/'frames') or path.is_relative_to(base/'excel_cache') or any(path.is_relative_to(p) for p in trusted)):
@@ -28,6 +42,7 @@ def guarded_child():
             print('BENCH_DENIED',event,file=sys.stderr)
             raise PermissionError('outside permitted task paths')
     sys.addaudithook(guard)
+    if sources:research_reader.install(trial,sources)
     script=trial/'output/analysis.py'
     source=script.read_bytes()
     reads=[]
@@ -44,10 +59,22 @@ def guarded_child():
     if all(re.search(rb'''add_argument\s*\([^)]*?['"]'''+flag+rb'''['"]''',source)
            for flag in (b'--data',b'--out')):
         sys.argv.extend(['--data','data','--out','output'])
+    namespace=dict(__name__='__main__',__file__=str(script))
+    observer=None
+    if observe:
+        config=json.loads(plan.read_text('utf8'))
+        program,observer=runtime_observer.prepare(source,str(script),config['topics'],config['settings'])
+        if observer is not None:
+            namespace[runtime_observer.NAME]=observer
+    else:
+        program=compile(source,str(script),'exec')
     try:
-        exec(compile(source,str(script),'exec'),dict(__name__='__main__',__file__=str(script)))
+        exec(program,namespace)
+        if observer is not None:
+            (trial/'tmp'/'observed.json').write_text(json.dumps(observer.report()),'utf8')
     finally:
         stats=dict(pandas=getattr(sys.modules.get('pandas'),'__version__',None),setup_s=ready-started,script_s=time.perf_counter()-ready,reads=reads)
+        if sources:stats['source_opens']=sorted(opened)
         (trial/'tmp'/'execution.json').write_text(json.dumps(stats),'utf8')
 
 def execute(root,code,limit):
@@ -59,8 +86,14 @@ def execute(root,code,limit):
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','PATH','WINDIR','SYSTEMDRIVE')}
     env.update(TEMP=str(tmp),TMP=str(tmp),MPLCONFIGDIR=str(tmp))
     started=time.perf_counter()
-    proc=subprocess.run([sys.executable,'-B','-X','utf8',str(Path(__file__).resolve()),'child'],
-        cwd=root,timeout=limit,capture_output=True,env=env)
+    cmd=[sys.executable,'-B','-X','utf8',str(Path(__file__).resolve()),'child']
+    payload=None
+    if (root.parent/'references.json').is_file():
+        import research_inputs
+        paths=research_inputs.paths_for_code(root.parent,code)
+        cmd.append('refs')
+        payload=json.dumps(paths).encode()
+    proc=subprocess.run(cmd,input=payload,cwd=root,timeout=limit,capture_output=True,env=env)
     stats=tmp/'execution.json'
     if stats.exists():
         import re
@@ -119,5 +152,5 @@ Path('output/evidence.md').write_text('Offline integration test')
             agent.actions=True
             import os
             agent.independent_review=os.environ.get('ECON_INDEPENDENT_REVIEW')=='1'
-        result=core.start(Path('task').resolve(),Path('runs').resolve(),agent,seconds=int(sys.argv[2]))
+        result=core.start(Path('task').resolve(),Path('runs').resolve(),agent,seconds=int(sys.argv[2]),benchmark=True)
         sys.exit(int(core.read(result/'state.json')['status']!='checked'))

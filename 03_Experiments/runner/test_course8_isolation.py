@@ -31,7 +31,8 @@ def test():
         assert [r['execution'] for r in rows[:4]]==['timeout','failed','error','no_answer']
         assert [r['grading'] for r in rows[4:]]==['invalid_answer','scoring_error','draft']
         assert (home/'T06/output/answer.json').read_bytes()==b'{}'
-        assert len(c.status('DeepSeek','test')[2]['reset'])==4
+        assert not c.status('DeepSeek','test')[2]['reset']
+        assert all(row['objective_pct']==0 for row in rows[:4])
         c.report(home,batch,regrade=True)
         assert len(list(home.glob('offline/*/summary.json')))==1
         assert m.read(home/'summary.json')['rows']==rows

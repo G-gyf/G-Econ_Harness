@@ -99,7 +99,7 @@ def show(k,s):
 class BatchIntegrityError(ValueError):
     """An input, directory or service invariant has failed."""
 
-def regrade_saved(k,folder,rec):
+def regrade_saved(k,folder,rec,*,engine=None):
     # Match the actual exported package, independent of batch name and metadata version.
     with tempfile.TemporaryDirectory(prefix='course8-check-') as tmp:
         for legacy in ([False,True] if k in market27.IDS else [False]):
@@ -109,14 +109,14 @@ def regrade_saved(k,folder,rec):
             if k=='T30':manifest.update(read(ROOT/'private/batch30/daily.json'))
             write_contract(k,d,manifest,legacy)
             if {**files(d),**read(d/'inputs.json')}==rec.get('inputs'):
-                result=grade_saved(k,folder,legacy_market=legacy)
+                result=grade_saved(k,folder,legacy_market=legacy,engine=engine)
                 if rec.get('execution') in delivery.CHECK_DELIVERY:
                     result['delivery']=delivery.assess(k,folder,rec,result)
                 return result
-    return dict(status='review',version=VERSION,task_id=k,total=None,
+    return dict(status='review',version=engine.VERSION if engine else VERSION,task_id=k,total=None,
                 pending=['无法匹配原始题包指纹，禁止跨题版复评'])
 
-def grade_saved(k,folder,*,legacy_market=False):
+def grade_saved(k,folder,*,legacy_market=False,engine=None):
     answer=folder/'answer.json'
     if not answer.is_file():return dict(status='no_answer',total=None)
     try:
@@ -124,7 +124,10 @@ def grade_saved(k,folder,*,legacy_market=False):
     except (ValueError,UnicodeError):
         return dict(status='invalid_answer',total=None)
     try:
-        result=score(k,folder,legacy_market=True) if legacy_market else score(k,folder)
+        scorer=engine.score if engine else score
+        result=scorer(k,folder,legacy_market=True) if legacy_market else scorer(k,folder)
+        if result.get('version')!=(engine.VERSION if engine else VERSION):
+            raise ValueError('评分器返回版本不匹配')
         json.dumps(result,allow_nan=False)
         return result
     except (MemoryError,PermissionError):
@@ -162,7 +165,7 @@ def run_one(k,home,agent,args,executor=old.invoke):
             delivery.start(r)
             try:
                 executor(agent,args,k,d,log,r)
-            except subprocess.TimeoutExpired:
+            except (subprocess.TimeoutExpired,TimeoutError):
                 r.update(execution='timeout',failure_type='timeout')
             except ConnectionError as exc:
                 r.update(execution='failed',failure_type='network',detail=type(exc).__name__)

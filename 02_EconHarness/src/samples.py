@@ -87,14 +87,44 @@ def merge_audit(root,left,right,keys,how,relationship,left_sheet=0,right_sheet=0
                 right_only=sum(b[k] for k in b.keys()-a.keys()),
                 projected_rows=sum(n*b.get(k,int(how=='left')) for k,n in a.items()))
 
-def describe(root,file,column,ddof,sheet=0):
-    """Numeric column. Explicit ddof 0 population or 1 sample. Empty cells excluded; non-numeric values fail."""
-    import pandas as pd,math
+def describe(root,file,column,ddof,sheet=0,encoding='utf-8-sig'):
+    """file, column (one name or list of 1-10), ddof=0/1, optional sheet, encoding. Raw values. List returns per-column statistics/errors under fields."""
+    import pandas as pd
+    from stat_ops import _statistics
     if type(ddof)!=int or ddof not in (0,1):
         raise ValueError('ddof must be 0 or 1')
-    df,hit=frame(root,file,sheet)
-    x=pd.to_numeric(df[column].dropna(),errors='raise').astype(float)
-    if not len(x) or not all(map(math.isfinite,x)):
-        raise ValueError('empty or non-finite input')
-    return dict(n=len(x),missing=len(df)-len(x),mean=float(x.mean()),median=float(x.median()),
-                sd=float(x.std(ddof=ddof)) if len(x)>ddof else None,ddof=ddof,cache_hit=hit)
+    batch=isinstance(column,list)
+    cols=column if batch else [column]
+    if not 1<=len(cols)<=10 or not all(isinstance(c,str) for c in cols):
+        raise ValueError('select 1-10 fields')
+    df,hit=frame(root,file,sheet,encoding)
+    layout=df.attrs['layout']
+    kinds={m['key']:m['kind'] for m in layout['meta']}
+    def one(k):
+        if k not in df:
+            raise ValueError('找不到该列')
+        if kinds[k] in ('代码','日期','分类','文本'):
+            raise ValueError(kinds[k]+'字段，不计算均值')
+        series=df[k]
+        x=series.dropna()
+        if not len(x):
+            raise ValueError('整列为空')
+        numeric=pd.to_numeric(x,errors='coerce').astype(float)
+        bad=~numeric.between(-float('inf'),float('inf'),inclusive='neither')
+        if bad.any():
+            pos=int(bad.to_numpy().argmax())
+            row=int(series.notna().to_numpy().nonzero()[0][pos])+layout['start']
+            raise ValueError(f'有 {int(bad.sum())} 个非数值或无穷值，首个在第 {row} 行。此列未统计')
+        table,_=_statistics(df[[k]],'describe_table',[k],[],dict(ddof=ddof))
+        record=table.to_dict('records')[0]
+        record.pop('field')
+        return dict({key:None if pd.isna(v) else v for key,v in record.items()},ddof=ddof)
+    if not batch:
+        return dict(one(column),cache_hit=hit)
+    results={}
+    for k in cols:
+        try:
+            results[k]=one(k)
+        except (ValueError,TypeError,OverflowError) as error:
+            results[k]=dict(error=str(error)[:180])
+    return dict(fields=results,cache_hit=hit)

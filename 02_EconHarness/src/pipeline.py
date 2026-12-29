@@ -6,19 +6,16 @@ import data_tools as dt
 from variables import _derive
 from stat_ops import _statistics
 
-def _read(file,sheet,encoding):
-    import pandas as pd
+from table_io import _read, _names, slice_table
+import table_io
+
+def read_dataset(file,sheet,encoding,start):
     path=Path('data')/file
-    opts=dict(dtype='string',keep_default_na=False,na_values=[''])
-    ext=path.suffix.lower()
-    if ext=='.parquet':
-        frame=pd.read_parquet(path)
-    elif ext=='.xlsx':
-        frame=pd.read_excel(path,sheet_name=sheet,**opts)
-    else:
-        frame=pd.read_csv(path,encoding=encoding,sep=',' if ext=='.csv' else '\t',**opts)
-    frame.columns=frame.columns.map(str)
-    return frame
+    raw,_=_read(path,sheet,None,encoding)
+    if path.suffix.lower()=='.parquet':
+        raw.columns=_names(raw.columns)
+        return raw
+    return slice_table(raw,start)
 
 def _filter(table,column,op,value,numeric,missing):
     import pandas as pd
@@ -86,7 +83,10 @@ def recipe(root,names):
     for name in names:
         visit(name)
     lines=['from pathlib import Path','import pandas as pd','tables = {}']
-    funcs={'load_dataset':_read,'filter_rows':_filter,'merge_datasets':_join,'derive':_derive,'statistics':_statistics}
+    if any(records[n]['operation']=='load_dataset' for n in needed):
+        for fn in (table_io.text,table_io._names,table_io._read,table_io.slice_table):
+            lines.append(inspect.getsource(fn))
+    funcs={'load_dataset':read_dataset,'filter_rows':_filter,'merge_datasets':_join,'derive':_derive,'statistics':_statistics}
     for op,fn in funcs.items():
         if any(records[n]['operation']==op for n in needed):
             lines.append(inspect.getsource(fn))
@@ -126,9 +126,12 @@ def register(root,name,df,operation,parents,parameters,**facts):
 
 def load_dataset(root,file,name,sheet=0,encoding='utf-8-sig'):
     """file, name (new table), optional sheet, encoding. CSV/XLSX text fields preserve leading zeros."""
+    path=dt.source(root,file)
+    file=dt.logical(root,path)
     df,hit=dt.frame(root,file,sheet,encoding)
-    return register(root,name,df,'load_dataset',[],dict(file=file,sheet=sheet,encoding=encoding),
-                    source_sha256=digest(dt.source(root,file)),cache_hit=hit)
+    start=df.attrs.pop('layout')['start']
+    return register(root,name,df,'load_dataset',[],dict(file=file,sheet=sheet,encoding=encoding,start=start),
+                    source_sha256=digest(path),cache_hit=hit,start=start)
 
 def filter_rows(root,source,name,column,op,value,numeric,missing):
     """source table, new name, column, op eq/ne/gt/ge/lt/le/in, value, numeric bool, missing keep/drop/error."""
@@ -195,6 +198,10 @@ def winsorize(root,source,name,columns,by,lower,upper):
     """source, new name, columns list, by list ([] global), lower/upper probabilities. Clip; preserve rows."""
     return stats(root,source,name,'winsorize',columns,by,lower=lower,upper=upper)
 
+def standardize(root,source,name,columns,by,ddof):
+    """source, new name, columns list, by list ([] global), ddof 0 population/1 sample. Z-scores; constant or insufficient groups become NA."""
+    return stats(root,source,name,'standardize',columns,by,ddof=ddof)
+
 def trim(root,source,name,columns,by,lower,upper):
     """source, new name, columns list, by list, lower/upper probabilities. Drop rows outside any original bounds."""
     return stats(root,source,name,'trim',columns,by,lower=lower,upper=upper)
@@ -219,4 +226,4 @@ def rank_group(root,source,name,column,by,variable,groups,ties,rank):
     """source, new name, column, by, variable prefix, groups 2..100, ties lower/upper at cuts, rank min/max/average/dense. Ascending."""
     return stats(root,source,name,'rank_group',[column],by,variable=variable,groups=groups,ties=ties,rank=rank)
 
-STAT_TOOLS=(winsorize,trim,quantile,describe_table,group_statistics,correlation,rank_group)
+STAT_TOOLS=(winsorize,standardize,trim,quantile,describe_table,group_statistics,correlation,rank_group)

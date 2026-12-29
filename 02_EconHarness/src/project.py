@@ -1,5 +1,15 @@
 from pathlib import Path
-import json, hashlib, shutil, uuid
+import json, hashlib, shutil, uuid, time
+
+def replace_snapshot(temp, dest):
+    """On Windows a reader can briefly prevent replacing its open file."""
+    for delay in (.01,.02,.04,.08,.16):
+        try:
+            return temp.replace(dest)
+        except PermissionError as exc:
+            if getattr(exc,'winerror',None) not in (5,32):raise
+            time.sleep(delay)
+    return temp.replace(dest)
 
 def save(p, obj):
     p.write_text(json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False), 'utf8')

@@ -8,6 +8,32 @@ def choose(*answers):
     with patch('builtins.input',side_effect=answers):menu.launch()
 
 def test():
+    for key, (name, _) in menu.PRESETS.items():
+        with patch.object(menu,'frozen_pilot') as preset:
+            choose('2','3','F',key)
+            choose('2','3','1',name)
+            assert preset.call_count == 2
+            preset.assert_called_with(name)
+    with patch.object(menu,'frozen_pilot') as preset:
+        choose('2','3','91')
+        choose('2','3','1','pilot_91')
+        assert preset.call_count==2 and all(c.args==('pilot_91',) for c in preset.call_args_list)
+    with patch.object(menu,'frozen_pilot') as preset:
+        choose('2','3','92')
+        choose('2','3','1','pilot_92')
+        assert preset.call_count==2 and all(c.args==('pilot_92',) for c in preset.call_args_list)
+    with patch.object(menu,'frozen_pilot') as preset:
+        choose('2','3','93')
+        choose('2','3','1','pilot_93')
+        assert preset.call_count==2 and all(c.args==('pilot_93',) for c in preset.call_args_list)
+    with patch.object(menu,'frozen_pilot') as preset:
+        choose('2','3','94')
+        choose('2','3','1','pilot_94')
+        assert preset.call_count==2 and all(c.args==('pilot_94',) for c in preset.call_args_list)
+    with patch.object(menu,'pilot9') as preset:
+        choose('2','3','9')
+        choose('2','3','1','pilot_9')
+        assert preset.call_count==2
     with patch.object(menu.launcher,'first') as first,patch.object(menu.launcher,'maintenance') as old:
         choose('1','1','2','demo','1')
         first.assert_called_once_with('DeepSeek','demo','1','prepare')
@@ -23,9 +49,12 @@ def test():
         seen.append(k)
         d=home/k
         d.mkdir()
-        c.put(d/'run.json',dict(agent=agent,id=k,execution='error' if k=='T10' else 'completed'))
-        if k=='T10':raise subprocess.TimeoutExpired('mock',2400)
-        return dict(execution='completed')
+        rec=dict(agent=agent,id=k,execution='completed')
+        if k=='T10':
+            rec.update(execution='failed',failure_type='network')
+            assert c.reason(k,dict(execution='timeout'),d) is None
+        c.put(d/'run.json',rec)
+        return rec
     with tempfile.TemporaryDirectory() as tmp,patch.object(c,'RESULTS',Path(tmp)),patch.object(c.m,'hashes',return_value={}),patch.object(c.m,'prepare'),patch.object(c.m,'run_one',side_effect=run),patch.object(workbuddy,'preflight'):
         for name,mode in [('test_1','1'),('test_2','2')]:
             home=Path(tmp)/'WorkBuddy'/name

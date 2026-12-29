@@ -147,7 +147,7 @@ def equivalent(old, score):
         same(old[k],score[k]) if k in ('notes','process') else old[k]==score[k] for k in old)
 
 
-def update(home, batch, *, display=True):
+def update(home, batch, *, display=True, allow_pending=False, check_stage=None):
     """Regrade saved answers without invoking an adapter or executing submissions."""
     import course8_resume as c
     with writing(home):
@@ -172,12 +172,31 @@ def update(home, batch, *, display=True):
                 d = home/k
                 target = stage/k
                 shutil.copytree(d,target)
-                if not (d/'output/answer.json').is_file():continue
                 rec = m.read(d/'run.json')
-                score = m.regrade_saved(k,target/'output',rec)
+                if not (d/'output/answer.json').is_file():
+                    if not (d/'objective.json').is_file():continue
+                    prior=m.read(d/'objective.json')
+                    if not prior.get('version'):continue
+                    if (prior.get('status') not in ('review','execution_zero') or prior.get('subtotal') not in (None,0)
+                            or not c.failed_without_delivery(rec)):
+                        raise ValueError(k+' 缺失原卷，禁止覆盖旧分数')
+                    score=dict(status='execution_zero',task_id=k,version=m.VERSION,total=None,
+                               pending=[],detail='未交付有效答卷，按执行失败计零')
+                else:
+                    score = m.regrade_saved(k,target/'output',rec)
+                if '无法匹配原始题包指纹，禁止跨题版复评' in (score.get('pending') or []):
+                    raise ValueError(k+' 题包指纹不匹配')
+                if allow_pending and score.get('status')=='wrong_task' and score.get('subtotal') is None:
+                    declared=m.read(d/'output/answer.json').get('task_id')
+                    if declared and declared!=k:
+                        score=dict(score,status='review',pending=[f'交卷题号不符：{str(declared)[:30]}，应为 {k}'],
+                                   original_status='wrong_task')
+                pending=allow_pending and score.get('status')=='review' and bool(score.get('pending'))
+                zero=(score.get('status')=='execution_zero' and c.failed_without_delivery(rec)
+                      and not (d/'output/answer.json').is_file())
                 if (score.get('version')!=m.VERSION or score.get('task_id')!=k
-                        or score.get('status') not in ('draft','review')
-                        or score.get('missing') or score.get('subtotal') is None):
+                        or (not zero and score.get('status') not in ('draft','review'))
+                        or (not zero and not pending and (score.get('missing') or score.get('subtotal') is None))):
                     raise ValueError(k+' 复评未通过，保留当前成绩 '+str(score.get('detail',score.get('pending',''))))
                 op = target/'objective.json'
                 if op.exists() and equivalent(m.read(op),score):continue
@@ -186,6 +205,10 @@ def update(home, batch, *, display=True):
                 section = 'inherited' if k in batch.get('inherited',{}) else 'submitted'
                 new.setdefault(section,{})[k] = inc.digest(target)
             c.report(stage,new,display=False)
+            if m.read(stage/'summary.json').get('version_conflict'):
+                raise ValueError('复评后评分版本冲突，保留当前成绩')
+            if check_stage is not None:
+                check_stage(home,stage)
             if (validate(home,batch)!=before or m.read(home/'batch.json')!=batch
                     or m.hashes(batch['agent'])!=current):
                 raise ValueError('复评期间代码或记录变化，未更新')

@@ -8,8 +8,8 @@ def changes(state,action):
     items=action.get('research',[])
     if not isinstance(items,list):
         raise ValueError('research must be a list')
-    if items and action['action'] not in ('update_plan','request_approval','run_code'):
-        raise ValueError('attach research to plan or run_code')
+    if items and action['action'] not in ('update_plan','request_approval','execute_plan','run_code'):
+        raise ValueError('attach research to update_plan, execute_plan, request_approval or run_code')
     seen=set()
     updates={}
     for item in items:
@@ -23,10 +23,20 @@ def changes(state,action):
             raise ValueError('duplicate research key')
         seen.add(key)
         prior=state.get('research',{}).get(key)
-        if prior and prior['definition']==item['definition']:
+        extra={}
+        if item['kind']=='decision' and ('judgment' in state or state.get('scientific_mode')):
+            from decision_review import metadata
+            extra['basis']=metadata(item)
+            if action.get('major') or (prior or {}).get('major'):
+                extra['major']=True
+        if prior and prior['definition']==item['definition'] and (
+                not extra or (prior.get('basis',{})==extra['basis'] and prior.get('major')==extra.get('major') and prior['reason']==item['reason'])):
             continue
         updates[key]=dict(definition=item['definition'],reason=item['reason'],
-                          revision=prior['revision']+1 if prior else 1)
+                          revision=prior['revision']+1 if prior else 1,**extra)
+    if state.get('project_rules'):
+        from research_project import check_updates
+        check_updates(state,updates)
     return updates
 
 def apply(state,updates,approved):

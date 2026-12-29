@@ -149,25 +149,58 @@ def _identity_table(root,answer):
     return None
 
 
+def annual_offsets(answer):
+    """Recognize explicit annual offsets. Annual growth consumes a second input year."""
+    offsets=set()
+    unknown=False
+    for v in _objects(answer,'variables'):
+        lag=v.get('lag')
+        if isinstance(lag,str):
+            m=re.fullmatch(r'\s*t\s*(?:[-−]\s*([0-9]{1,4}))?\s*',lag,re.I)
+            if m:lag=int(m[1] or 0)
+        if type(lag) is int and 0<=lag<=9999:
+            if lag:
+                offsets.add(lag)
+            desc=str(v.get('definition',''))
+            if re.search(r'同比增长率|year.over.year growth|\byoy[_ ]growth\b|(?:revenue|sales)_growth_lag\d+\b',desc,re.I):
+                window=re.search(r'连续([一二三四五六七八九十]|[1-9][0-9]?)个?自然年',desc)
+                length=1
+                if window:
+                    length=int(window[1]) if window[1].isdigit() else '一二三四五六七八九十'.index(window[1])+1
+                if length>10:unknown=True
+                else:offsets.update(range(lag+1,lag+length+1))
+        elif isinstance(lag,str) and re.fullmatch(r'\s*t\s*-\s*\(t\s*-\s*1\)\s*',lag,re.I):
+            offsets.add(1)
+        else:
+            unknown=True
+    return offsets,unknown
+
+def annual_scopes(answer,frame):
+    """Restrict a variable's history checks to rows on which that variable is used."""
+    scopes={}
+    for v in _objects(answer,'variables'):
+        offsets,_=annual_offsets({'variables':[v]})
+        name=v.get('name')
+        if isinstance(name,str) and name in frame:
+            active=frame[name].notna() & frame[name].astype(str).str.strip().ne('')
+        else:
+            active=frame.index.to_series().notna()
+        for lag in offsets:
+            scopes[lag]=active if lag not in scopes else scopes[lag]|active
+    result={k:frame.loc[mask] for k,mask in scopes.items() if mask.any()}
+    if not result or not all(mask.all() for mask in scopes.values()):
+        result[0]=frame
+    return result
+
 def _identity(root,answer,frame,keys):
     mapping=_identity_table(root,answer)
     if not mapping:
         return [('identity',dict(level='WARN',reason='无法唯一定位年度身份表，请核实来源、字段和工作表。'))]
     table,cols,path=mapping
-    offsets=set()
-    unknown=False
-    for v in _objects(answer,'variables'):
-        lag=v.get('lag')
-        if type(lag) is int and 0<=lag<=9999:
-            if lag:
-                offsets.add(lag)
-        elif isinstance(lag,str) and re.fullmatch(r'\s*t\s*-\s*\(t\s*-\s*1\)\s*',lag,re.I):
-            offsets.add(1)
-        else:
-            unknown=True
+    _,unknown=annual_offsets(answer)
     findings=[]
-    for lag in sorted(offsets or {0}):
-        check=policy.audit_identity(root,table,*cols,periods=lag,reference=frame,reference_keys=keys)
+    for lag,subset in sorted(annual_scopes(answer,frame).items()):
+        check=policy.audit_identity(root,table,*cols,periods=lag,reference=subset,reference_keys=keys)
         check.update(source=path,periods=lag)
         if unknown:
             check.update(level='WARN',reason='存在未识别的时间声明，仅核对明确的期数。')
@@ -181,6 +214,33 @@ def _tables(root,answer,checks):
     return [p.name for p in (root/'output').glob('*.csv')
             if not p.is_symlink() and isinstance(answer.get('artifacts'),list)
             and p.name in answer['artifacts']]
+
+
+def _standard_rows(state,df,file,keys,task):
+    """Column conventions are hints only. They do not establish research intent."""
+    import frame_audit
+    import judgment
+    events=[]
+    body=judgment.subject(task)
+    if {'available_at','decision_at'}<=set(df) and re.search('预测|公开|可得|信息|样本外|forecast',body,re.I):
+        check=frame_audit.check('prediction',df,released='available_at',cutoff='decision_at',inclusive=True)
+        if check.get('equal'):
+            check.update(level='WARN',reason='存在同时点信息，核实边界是否含当期。')
+        if check['level']=='FAIL':
+            check.update(level='WARN',reason='明细有晚于决策的公开时间，核对是否参与预测。')
+        events.append(record(state,'prediction',check,file=file,origin='inferred_columns'))
+    if keys and 'model_id' in df and re.search('共同样本|同一样本|同一批观测|样本一致',body):
+        groups=df.groupby('model_id',sort=False)
+        if not 2<=groups.ngroups<=20 or df.model_id.isna().any():
+            check=dict(level='WARN',reason='未能明确分离比较模型的样本。')
+        else:
+            frames=iter(groups)
+            _,first=next(frames)
+            comparisons=[frame_audit.check('sample',other,first,keys=keys) for _,other in frames]
+            check=dict(level='WARN' if any(x['level']!='PASS' for x in comparisons) else 'PASS',
+                       comparisons=comparisons[:4],different=sum(x['level']=='FAIL' for x in comparisons))
+        events.append(record(state,'sample',check,file=file,origin='inferred_columns'))
+    return events
 
 
 def candidate(root,state,answer,cfg):
@@ -231,6 +291,12 @@ def candidate(root,state,answer,cfg):
         df=pd.read_csv(path,dtype='string',keep_default_na=False,na_values=[''])
         keys=next((ks for ks in (['firm_id','year'],['stock_code','year'],['stock','month'])
                    if set(ks)<=set(df)),None)
+        if (cfg.get('benchmark') or cfg.get('research_checks')) and cfg.get('mode')=='M0' and (
+                'model_id' in df or {'available_at','decision_at'}<=set(df)):
+            inferred=_standard_rows(state,df,file,keys,(root/'TASK.md').read_text('utf8'))
+            events.extend(inferred)
+            if any(e['check']=='sample' for e in inferred):
+                keys=['model_id']+keys
         facts=dict(rows=len(df),sha256=digest(path),columns=list(df.columns))
         if keys:
             _,facts['members']=samples.members(df,keys)
@@ -245,7 +311,8 @@ def candidate(root,state,answer,cfg):
         entity=answer.get('entity_key')
         if keys and keys[-1]=='year' and isinstance(entity,dict) and entity.get('type')=='stock_code':
             try:
-                for kind,result in _identity(root,answer,df,keys):
+                ref=df.drop_duplicates(keys[1:]) if keys[0]=='model_id' else df
+                for kind,result in _identity(root,answer,ref,keys[-2:]):
                     events.append(record(state,kind,result,file=file))
             except (ValueError,KeyError,TypeError,OSError,IndexError) as exc:
                 events.append(record(state,'identity',dict(level='WARN',reason=str(exc)[:180]),file=file))
@@ -281,3 +348,64 @@ def candidate(root,state,answer,cfg):
             events.append(record(state,'tails',check,file=file))
     current['automatic_checks']=events
     return events
+
+
+def final_membership(root, state, task, left):
+    """Compare final annual keys with dated identity records, without using gold data."""
+    import judgment
+    import pandas as pd
+    body=judgment.subject(task)
+    balanced=re.search(r'(\d{4})\s*[至—–~-]\s*(\d{4})\s*各年末均(?:已)?上市',body)
+    lag='身份有效' in body and '上一自然年' in body and '差分' in body
+    if not balanced and not lag:
+        return []
+    def event(level,reason,**facts):
+        return [record(state,'final_membership',dict(level=level,reason=reason,**facts))]
+    try:
+        manifest=json.loads((root/'inputs.json').read_text('utf8'))
+        names=[n for n in manifest if Path(n).stem=='上市公司基本信息' and Path(n).suffix in ('.xlsx','.csv')]
+        out=root/'output/evidence.csv'
+        if len(names)!=1 or left()<5 or out.is_symlink() or out.stat().st_size>8_000_000:
+            return event('WARN','最终成员核验缺少唯一身份来源、明细或读取预算')
+        name=names[0]
+        p=dt.source(root,name)
+        if p.stat().st_size>8_000_000 or digest(p)!=dt.expected_hash(root,name,manifest):
+            return event('WARN','身份来源过大或输入指纹变化，未核验')
+        ref,_=dt.frame(root,name)
+        ev=pd.read_csv(out,dtype=str,usecols=['firm_id','year'])
+        if ev.empty or ev.isna().any().any() or not ev.year.str.fullmatch(r'\d{4}').all():
+            return event('WARN','最终成员键缺失或年度无效')
+        ref=ref.dropna(subset=['上市公司ID','股票代码','统计截止日期']).copy()
+        ref['date']=pd.to_datetime(ref['统计截止日期'],errors='coerce')
+        ref=ref[ref.date.dt.is_year_end].copy()
+        ref['year']=ref.date.dt.year
+        keys=[key for key in ('股票代码','上市公司ID') if ev.firm_id.isin(ref[key]).all()]
+        if len(keys)!=1:
+            return event('WARN','无法唯一对应最终企业与身份表')
+        key=keys[0]
+        ref=ref[ref[key].isin(ev.firm_id)]
+        if ref.groupby(key)['上市公司ID'].nunique().gt(1).any() or ref.duplicated([key,'year']).any():
+            return event('WARN','跨期身份或年度匹配不唯一')
+        if balanced:
+            start,end=map(int,balanced.groups())
+            if end<start or end-start>100:
+                return event('WARN','无法确认连续上市期间')
+            dates=pd.to_datetime(ref['首次上市日期'],errors='coerce')
+            on_time=ref.loc[dates.dt.year<=start,key]
+            late=ref.loc[dates.dt.year>start,key]
+            bad=set(late)-set(on_time)
+            if bad:
+                return event('FAIL','最终样本含起始年末后才上市的企业，请检查筛选集合是否在合并后生效，重新分组并估计。',
+                             firms=len(bad),rows=int(ev.firm_id.isin(bad).sum()),start=start)
+            if dates.isna().any() or ref.groupby(key)['首次上市日期'].nunique().gt(1).any():
+                return event('WARN','首次上市日期缺失或不一致')
+            if not ev.year.astype(int).between(start,end).all() or ev.groupby('firm_id').year.nunique().ne(end-start+1).any():
+                return event('WARN','请核对最终样本是否覆盖完整研究期')
+        if lag:
+            pairs=set(zip(ref[key],ref.year))
+            missing=sum((k,int(y)-1) not in pairs for k,y in ev[['firm_id','year']].itertuples(index=False,name=None))
+            if missing:
+                return event('WARN','上年可未上市，但存在缺上年身份快照的差分，请核实跨期身份依据。',rows=missing)
+        return event('PASS','已核对适用的上市日期或上年身份快照',rows=len(ev))
+    except (ValueError,TypeError,KeyError,OSError,IndexError,ImportError,OverflowError) as exc:
+        return event('WARN','最终成员核验未完成 '+type(exc).__name__)
