@@ -1,20 +1,76 @@
-# G-Econ_Harness
+# EconHarness · 经济学实证研究智能体与评测框架
 
-> [第二层 Course8 v2.8 冻结验收报告](03_Experiments/reports/Course8_v28_freeze/README.md) · [公开交付协议](01_Benchmark/route_a/modules8/public/PROTOCOL.md)
+**第一次进度提交 · 2026-12-29**　[实验报告](04_Documents/progress.md) · [技术设计](04_Documents/design.md) · [离线示例](examples/README.md) · [首次快照](https://github.com/G-gyf/G-Econ_Harness/tree/progress-01)
 
-本地项目的总体实施方案与文献库使用说明保存在 `04_Documents/项目规划`。
+经济学实证研究中，一次错误的跨期匹配就可能改变回归样本。EconHarness 尝试让智能体在给出结论的同时，交付能被检查的样本、计算过程和结果文件。项目关注两个问题：这些检查能减少多少错误？为此需要增加多少时间和模型调用？
 
-面向经管实证研究的本地 Python 智能体与独立测评框架。控制器、工具和数据处理在本机运行，模型通过 OpenAI Python SDK 调用 DeepSeek API。真实任务可能向模型服务发送任务信息和工具结果，请先确认数据授权。
+## 已完成的两层评测
 
-## 项目结构
+| 开发集 | 检查内容 | 阶段结果 |
+|---|---|---|
+| [第一层 · 100 题](01_Benchmark/benchmark/DEV03/tasks.json) | 数据提取、合并、统计与交付 | EconHarness H1.7.1 与 DSH 均通过 99 题 |
+| [第二层 · 30 题](01_Benchmark/route_a/modules8/public/PROTOCOL.md) | 样本构造、计量方法与数值结果 | Course8 v2.9.4 复评下，EconHarness 客观折百分为 87.55 |
 
-| 目录 | 内容 |
-|---|---|
-| 01_Benchmark | DEV03 的 100 道开发题、数据包定义及评分程序，Course8 的 30 题开发集公开接口及评分逻辑 |
-| 02_EconHarness | 智能体控制器、模型通信、研究工具、复核和单元测试 |
-| 03_Experiments | 测评调度、Agent 适配器和离线分析脚本 |
+### 第一层 · 完成同一组任务需要多久？
 
-## 本地试用
+```text
+DSH        █████████████████████████  12.67 小时   99/100
+H1.6.1     ████████▍                   4.22 小时   98/100
+H1.7.1     ███████                     3.55 小时   99/100
+```
+
+图中为选入记录的累计耗时，H1.7.1 含两道补测，不含原异常等待和重试开销。第一层已接近满分，因此第二层进一步考察研究方法和样本处理。
+
+### 第二层 · 三个系统在综合任务上的表现
+
+| pilot_6 历史答卷 | DeepSeek | EconHarness | WorkBuddy |
+|---|---:|---:|---:|
+| 共同 30 题客观折百分 | 87.95 | 87.55 | 86.44 |
+
+EconHarness 比 DeepSeek 低 0.40 分，比 WorkBuddy 高 1.11 分。三者均分接近，尚无证据表明自研系统在综合任务上稳定领先。上述均为开发集历史结果，不代表未见题表现。详见[异常执行、共同题复算、Token 用量与离线消融](04_Documents/progress.md)。
+
+## 系统如何工作
+
+```mermaid
+flowchart TD
+  A[研究者或评测调度器] --> B[研究问题与可用数据]
+  B --> C[Agent 理解任务并制定步骤]
+  C --> D[本地工具检查字段与执行分析]
+  D --> E[自动检查与可选独立复核]
+  E -->|发现问题| C
+  E -->|完成交付| F[样本明细、统计结果与报告]
+  F --> G[研究者查看]
+  F -->|评测模式| H[独立评分程序]
+  H --> I[正确性、耗时与用量分析]
+```
+
+[主控制器](02_EconHarness/src/core.py)和研究工具在本机运行。主 Agent 和独立 Reviewer 通过 OpenAI Python SDK 调用 DeepSeek API。云端请求可能包含任务信息与工具结果，使用前需确认数据授权。
+
+![桌面端新建研究首页](04_Documents/desktop.png)
+
+*桌面端首页由[界面源码](07_EconHarness_Desktop/app/index.html)离线渲染，未连接个人工作区。*
+
+## 一分钟体验模拟分析
+
+在仓库根目录运行以下命令。仅需 Python 3.10 标准库，无需联网或配置密钥。
+
+```bash
+python examples/demo.py
+```
+
+```text
+rows=60  used=57  dropped=3
+intercept=0.121501  leverage=-0.084781
+```
+
+[示例](examples/README.md)使用 12 家虚拟企业的五年面板，展示样本筛选和 OLS 估计。它独立演示计算步骤，不调用模型。仓库未提供真实企业数据。
+
+## 接下来四周
+
+复核低分题的样本和变量定义，分开检验字段反馈与复核机制，再按共同题比较准确率、耗时和用量。后续进度在本仓库更新。[查看分周安排](04_Documents/progress.md)
+
+## 本地试用智能体
+
 
 在 Windows 下使用 Python 3.10，在仓库根目录执行以下命令。建议使用独立虚拟环境。
 

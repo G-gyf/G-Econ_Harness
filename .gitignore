@@ -28,3 +28,21 @@
 !/03_Experiments/reports/Course8_v28_freeze/freeze.py
 !/03_Experiments/reports/Course8_v28_freeze/backup.py
 !/03_Experiments/reports/Course8_v28_freeze/regrade.py
+
+# Progress 01 reviewed files
+!/requirements.txt
+!/04_Documents/design.md
+!/04_Documents/desktop.png
+!/04_Documents/progress.md
+!/examples/demo.py
+!/examples/README.md
+!/examples/synthetic.csv
+!/07_EconHarness_Desktop/app/archives.py
+!/07_EconHarness_Desktop/app/index.html
+!/07_EconHarness_Desktop/app/input_storage.py
+!/07_EconHarness_Desktop/app/Launch.cs
+!/07_EconHarness_Desktop/app/main.py
+!/07_EconHarness_Desktop/app/runner.py
+!/07_EconHarness_Desktop/app/service.py
+!/07_EconHarness_Desktop/app/toolbox.py
+!/07_EconHarness_Desktop/app/worksheet.js
